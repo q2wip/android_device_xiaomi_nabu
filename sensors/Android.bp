@@ -1,0 +1,60 @@
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_defaults {
+    name: "nabu_sensors_defaults",
+    vendor: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-unused-parameter",
+        "-Wno-cast-function-type",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.sensors-service.nabu",
+    defaults: ["nabu_sensors_defaults"],
+    relative_install_path: "hw",
+    srcs: [
+        "EventDispatcher.cpp",
+        "Sensors.cpp",
+        "SscClient.cpp",
+        "SscSensor.cpp",
+        "SscWire.cpp",
+        "main.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.common-V2-ndk",
+        "android.hardware.common.fmq-V1-ndk",
+        "android.hardware.sensors-V3-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "libfmq",
+        "liblog",
+        "libutils",
+    ],
+    static_libs: [
+        "android.system.suspend-V1-ndk",
+        "libpower",
+    ],
+    init_rc: ["android.hardware.sensors-service.nabu.rc"],
+    vintf_fragments: ["android.hardware.sensors.nabu.xml"],
+}
+
+cc_binary {
+    name: "ssc_probe",
+    defaults: ["nabu_sensors_defaults"],
+    srcs: [
+        "SscClient.cpp",
+        "SscWire.cpp",
+        "ssc_probe.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+}

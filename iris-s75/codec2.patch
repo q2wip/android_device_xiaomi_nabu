@@ -1,0 +1,44 @@
+--- a/external/v4l2_codec2/components/EncodeInterface.cpp
++++ b/external/v4l2_codec2/components/EncodeInterface.cpp
+@@ -38,9 +38,8 @@
+ // The default output bitrate in bits per second. Use the max bitrate of AVC Level1.0 as default.
+ constexpr uint32_t kDefaultBitrate = 64000;
+ 
+-// The maximal output bitrate in bits per second. It's the max bitrate of AVC Level4.1.
+-// TODO: increase this in the future for supporting higher level/resolution encoding.
+-constexpr uint32_t kMaxBitrate = 50000000;
++// Nabu AVC encoder bitrate ceiling, in bits per second.
++constexpr uint32_t kMaxAvcBitrate = 160000000;
+ }  // namespace
+ 
+ //static
+@@ -238,7 +237,7 @@
+ 
+     addParameter(DefineParam(mBitrate, C2_PARAMKEY_BITRATE)
+                          .withDefault(new C2StreamBitrateInfo::output(0u, kDefaultBitrate))
+-                         .withFields({C2F(mBitrate, value).inRange(0, kMaxBitrate)})
++                         .withFields({C2F(mBitrate, value).inRange(0, caps.codec == VideoCodec::H264 ? kMaxAvcBitrate : 50000000u)})
+                          .withSetter(Setter<decltype(*mBitrate)>::StrictValueWithNoDeps)
+                          .build());
+ 
+@@ -271,7 +270,8 @@
+                                                  C2Config::LEVEL_AVC_3, C2Config::LEVEL_AVC_3_1,
+                                                  C2Config::LEVEL_AVC_3_2, C2Config::LEVEL_AVC_4,
+                                                  C2Config::LEVEL_AVC_4_1, C2Config::LEVEL_AVC_4_2,
+-                                                 C2Config::LEVEL_AVC_5, C2Config::LEVEL_AVC_5_1})})
++                                                 C2Config::LEVEL_AVC_5, C2Config::LEVEL_AVC_5_1,
++                                                 C2Config::LEVEL_AVC_5_2})})
+                         .withSetter(H264ProfileLevelSetter, mInputVisibleSize, mFrameRate, mBitrate)
+                         .build());
+     } else if (caps.codec == VideoCodec::VP8) {
+--- a/external/v4l2_codec2/common/EncodeHelpers.cpp
++++ b/external/v4l2_codec2/common/EncodeHelpers.cpp
+@@ -78,6 +78,8 @@
+         return V4L2_MPEG_VIDEO_H264_LEVEL_5_0;
+     case C2Config::LEVEL_AVC_5_1:
+         return V4L2_MPEG_VIDEO_H264_LEVEL_5_1;
++    case C2Config::LEVEL_AVC_5_2:
++        return V4L2_MPEG_VIDEO_H264_LEVEL_5_2;
+     default:
+         ALOGE("Unrecognizable C2 level (value = 0x%x)...", level);
+         return 0;

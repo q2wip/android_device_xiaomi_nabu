@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+tools=$(cd "$(dirname "$0")" && pwd)
+s73=$tools/../iris-s73
+s74=$tools/../iris-s74
+cd ~/crd-a17
+root=~/nabu-ack73/ack73-work/integrated
+d=$(mktemp -d "$root/build-logs/s75-XXXXXXXX")
+echo "$d"
+(
+ exec 9>>"$root/build-logs/graphics.lock"
+ flock -n 9
+ export LC_ALL=C
+ for lib in components common v4l2; do
+   echo out/soong/.intermediates/external/v4l2_codec2/$lib/libv4l2_codec2_$lib/*shared/unstripped/*.so
+ done > "$d/targets"
+ prebuilts/build-tools/linux-x86/bin/ninja -f out/combined-lineage_nabu_ack73.ninja -t commands $(cat "$d/targets") |
+   grep -E ' (external/v4l2_codec2/(components/(VideoFramePool|EncodeInterface)|common/EncodeHelpers|v4l2/V4L2Encoder).cpp|[^ ]*/unstripped/libv4l2_codec2_(components|common|v4l2).so)( |$)' > "$d/cmd"
+ cp --parents external/v4l2_codec2/{components/{VideoFramePool,EncodeInterface},v4l2/V4L2Encoder,common/EncodeHelpers}.cpp "$d"
+ patch -d "$d" -p1 < "$s73/codec2-v2.patch"
+ patch -d "$d" -p1 < "$tools/codec2.patch"
+ python3 "$tools/build.py" "$d"
+)
+cat "$s74/venc.patch" "$tools/iris.patch" | bash "$s73/module" | tee "$d/module.log"
+cp "$(head -1 "$d/module.log")/qcom-iris.ko" "$d/"
+cp -a --reflink=auto out/target/product/nabu_ack73/vendor "$d/"
+cp "$tools/../configs/media/media_codecs_c2.xml" "$d/vendor/etc/"
+bash "$s73/image2" "$d"
+bash "$tools/verify" "$d"

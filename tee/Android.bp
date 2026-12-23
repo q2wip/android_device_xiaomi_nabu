@@ -1,0 +1,6 @@
+cc_binary {
+    name: "nabu-tee",
+    vendor: true,
+    srcs: ["nabu-tee.c"],
+    cflags: ["-Wall", "-Werror"],
+}

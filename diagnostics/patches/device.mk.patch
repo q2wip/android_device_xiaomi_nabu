@@ -1,0 +1,10 @@
+--- a/device.mk
++++ b/device.mk
+@@ -484,6 +484,7 @@
+ # ACK 7.3 M3 modules/init skeleton
+ PRODUCT_PACKAGES += \
+     init.insmod.sh \
++    init.insmod.watch.sh \
+     init.insmod.qcom.cfg \
+     init.insmod.touch.cfg \
+     init.nabu-ack73.rc

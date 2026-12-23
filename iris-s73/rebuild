@@ -1,0 +1,24 @@
+#!/bin/bash
+# On q3in. Requires the S71 product outputs and the S72 kernel sources.
+set -euo pipefail
+tools=$(cd "$(dirname "$0")" && pwd)
+cd ~/crd-a17
+root=~/nabu-ack73/ack73-work/integrated
+d=$(mktemp -d "$root/build-logs/s73-XXXXXXXX")
+echo "$d"
+(
+ exec 9>>"$root/build-logs/graphics.lock"
+ flock -n 9
+ export LC_ALL=C
+ for lib in components v4l2; do
+   echo out/soong/.intermediates/external/v4l2_codec2/$lib/libv4l2_codec2_$lib/*shared/unstripped/*.so
+ done > "$d/targets"
+ prebuilts/build-tools/linux-x86/bin/ninja -f out/combined-lineage_nabu_ack73.ninja -t commands $(cat "$d/targets") |
+   grep -E ' (external/v4l2_codec2/(components/VideoFramePool|v4l2/V4L2Encoder).cpp|[^ ]*/unstripped/libv4l2_codec2_(components|v4l2).so)( |$)' > "$d/cmd"
+ python3 "$tools/build.py" "$d" v2
+ cmp "$tools/codec2-v2.patch" "$d/v2/codec2.patch"
+)
+bash "$tools/module" < "$tools/venc.patch" | tee "$d/module.log"
+cp "$(head -1 "$d/module.log")/qcom-iris.ko" "$d/v2/"
+bash "$tools/image2" "$d/v2"
+bash "$tools/verify" "$d/v2"

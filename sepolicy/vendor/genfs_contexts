@@ -55,8 +55,20 @@ genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.q
 # Touchpanel
 genfscon sysfs /touchpanel                                                                          u:object_r:sysfs_touchpanel:s0
 
-# UFS
-genfscon sysfs /devices/platform/soc/1d84000.ufshc/clkgate_enable                                   u:object_r:vendor_sysfs_scsi_host:s0
+# UFS (ACK 7.3 mainline path soc@0/1d84000.ufshc)
+genfscon sysfs /devices/platform/soc@0/1d84000.ufshc/clkgate_enable                                 u:object_r:vendor_sysfs_scsi_host:s0
+
+# ACK 7.3 display (mainline drm/msm) and KTZ8866 backlight
+# ktz8866.c registers devm_backlight_device_register(..., "ktz8866-backlight", ...)
+# so the sysfs device directory is N-0011/ktz8866-backlight (not N-0011/backlight).
+genfscon sysfs /devices/platform/soc@0/ae00000.display-subsystem                                      u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/880000.i2c/i2c-0/0-0011/ktz8866-backlight       u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/880000.i2c/i2c-1/1-0011/ktz8866-backlight       u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/880000.i2c/i2c-2/2-0011/ktz8866-backlight       u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/880000.i2c/i2c-3/3-0011/ktz8866-backlight       u:object_r:sysfs_leds:s0
+# ACK 7.3 M4 placeholders (uncomment after health/LED/Wi-Fi userspace lands):
+# genfscon sysfs /devices/platform/soc@0/.../power_supply/qcom-battery  u:object_r:sysfs_battery_supply:s0
+# genfscon sysfs /devices/platform/soc@0/.../leds/white:flash           u:object_r:sysfs_leds:s0
 
 # Ultrasound devices
 genfscon sysfs /devices/platform/us_prox.0/iio:device                                               u:object_r:sysfs_ultrasound:s0

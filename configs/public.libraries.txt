@@ -3,7 +3,6 @@ libcdsprpc.so
 libsdsprpc.so
 libfastcvopt.so
 liblistensoundmodel2.so
-libOpenCL.so
 libnpu.so
 libmpbase.so 64
 libmialgoengine.so 64

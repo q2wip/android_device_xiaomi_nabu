@@ -6,10 +6,16 @@
 
 # Bluetooth
 /vendor/bin/init\.mi\.btmac\.sh                                                                     u:object_r:vendor_qti_init_shell_exec:s0
+/vendor/bin/init\.insmod\.sh                                                                        u:object_r:init_insmod_sh_exec:s0
+/vendor/bin/init\.insmod\.watch\.sh                                                                  u:object_r:init_insmod_sh_exec:s0
+/vendor/bin/init\.nabu\.remoteproc\.sh                                                             u:object_r:vendor_qti_init_shell_exec:s0
 
 # Block devices
-/dev/block/platform/soc/1d84000.ufshc/by-name/cust                                                  u:object_r:system_block_device:s0
-/dev/block/platform/soc/1d84000.ufshc/by-name/vendor_boot_[ab]                                      u:object_r:boot_block_device:s0
+# ACK 7.3: UFS platform path is soc@0/1d84000.ufshc.
+# /dev/dri/card0 and /dev/dri/renderD128 are already labeled graphics_device in
+# device/qcom/sepolicy_vndr/legacy-um/generic/vendor/common/file_contexts:359-361.
+/dev/block/platform/soc@0/1d84000.ufshc/by-name/cust                                                  u:object_r:system_block_device:s0
+/dev/block/platform/soc@0/1d84000.ufshc/by-name/vendor_boot_[ab]                                      u:object_r:boot_block_device:s0
 
 # Camera
 /mnt/vendor/persist/camera(/.*)?                                                                    u:object_r:vendor_camera_persist_file:s0
@@ -60,6 +66,9 @@
 /sys/devices/platform/soc/[a-z0-9]+.qcom,spmi/spmi-[0-9]+/spmi[0-9]+-[0-9]+/[a-z0-9]+.qcom,spmi:qcom,[a-z0-9]+@[0-9]+:qcom,leds@[a-z0-9]+/leds(/.*)?    u:object_r:sysfs_leds:s0
 /sys/devices/platform/soc/[a-z0-9]+.i2c/i2c-[0-9]+/[0-9]+-[0-9]+/leds(/.*)?                         u:object_r:sysfs_leds:s0
 
+# Media codec2 v4l2 AIDL service (external/v4l2_codec2)
+/vendor/bin/hw/android\.hardware\.media\.c2-service-v4l2                                             u:object_r:mediacodec_exec:s0
+
 # Mlipay
 /vendor/bin/mlipayd@1\.1                                                                            u:object_r:hal_mlipay_default_exec:s0
 
@@ -71,6 +80,7 @@
 
 # Sensors
 /dev/akm09970                                                                                       u:object_r:hall_device:s0
+/vendor/bin/hw/android\.hardware\.sensors-service\.nabu                                            u:object_r:hal_sensors_default_exec:s0
 
 # SSR
 /sys/devices(/platform)?/soc/[a-z0-9\.:]+,[a-z0-9\-\_]+/subsys[0-9]+/name                           u:object_r:vendor_sysfs_ssr:s0
@@ -97,3 +107,4 @@
 
 # Xiaomi TouchFeature
 /dev/xiaomi-touch                                               u:object_r:touchfeature_device:s0
+/vendor/bin/hw/android\.hardware\.thermal-service\.nabu    u:object_r:hal_thermal_default_exec:s0

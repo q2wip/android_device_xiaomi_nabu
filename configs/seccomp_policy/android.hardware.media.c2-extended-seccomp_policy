@@ -1,0 +1,19 @@
+# Additional seccomp permissions for external/v4l2_codec2 service.
+#
+# consumed as /vendor/etc/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy
+# by external/v4l2_codec2/service/service.cpp (kExtSeccompPolicyPath), appended to
+# android.hardware.media.c2-default-seccomp_policy.  The old QTI
+# codec2.vendor.ext.policy is a different path and is left untouched.
+#
+# Names below are valid 64-bit arm64 syscalls (asm-generic unistd); 32-bit-only
+# names from the README example (_llseek, mmap2, fstat64, ...) are not used by
+# the arm64-only service and are intentionally omitted.
+epoll_create1: 1
+epoll_ctl: 1
+epoll_pwait: 1
+eventfd2: 1
+getcwd: 1
+pselect6: 1
+sysinfo: 1
+getppid: 1
+uname: 1

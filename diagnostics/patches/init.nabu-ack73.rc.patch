@@ -1,0 +1,50 @@
+--- a/rootdir/etc/init.nabu-ack73.rc
++++ b/rootdir/etc/init.nabu-ack73.rc
+@@ -9,6 +9,7 @@
+     group root system
+     disabled
+     oneshot
++    stdio_to_kmsg
+ 
+ service insmod_touch_sh /vendor/bin/init.insmod.sh /vendor/etc/init.insmod.touch.cfg
+     class main
+@@ -16,10 +17,26 @@
+     group root system
+     disabled
+     oneshot
++    stdio_to_kmsg
++
++# Bounded-wait backstop: if init.insmod.sh never reaches a terminal state,
++# mark status=timeout ready=0 done=1 after 60s so post-fs-data/boot can continue
++# to USB/adbd diagnostics.
++service insmod_watchdog /vendor/bin/init.insmod.watch.sh vendor.all.modules 60
++    class main
++    user root
++    group root system
++    disabled
++    oneshot
++    stdio_to_kmsg
+ 
+ on early-init
+     setprop vendor.all.modules.ready 0
++    setprop vendor.all.modules.status running
++    setprop vendor.all.modules.errors 0
++    setprop vendor.all.modules.done 0
+     start insmod_sh
++    start insmod_watchdog
+ 
+ on init
+     setprop sys.usb.controller a600000.usb
+@@ -34,7 +51,11 @@
+     stop qseecom-service
+ 
+ on post-fs-data
+-    wait_for_prop vendor.all.modules.ready 1
++    # Bounded wait: init.insmod.sh sets done=1 on success, failure, or its
++    # per-modprobe timeout; insmod_watchdog sets timeout+done=1 after 60s as a
++    # backstop. ready=1 remains success-only and is not required to continue,
++    # preserving USB/adbd diagnostics after module failures.
++    wait_for_prop vendor.all.modules.done 1
+ 
+ on boot
+     # Minimal AOSP configfs gadget (adb) for mainline DWC3 UDC a600000.usb.

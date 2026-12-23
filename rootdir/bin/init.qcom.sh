@@ -94,9 +94,9 @@ start_msm_irqbalance_8939()
 
 start_msm_irqbalance_msmnile()
 {
-         if [ -f /vendor/bin/msm_irqbalance ]; then
-                start vendor.msm_irqbalance
-         fi
+         # ACK 7.3: mainline kernel lacks /sys/devices/system/cpu/cpu0/rq-stats/def_timer_ms;
+         # msm_irqbalance exits after 5 seconds. Leave it disabled (see init.qcom.rc).
+         return 0
 }
 
 start_msm_irqbalance_kona()

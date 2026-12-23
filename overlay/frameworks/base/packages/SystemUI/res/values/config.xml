@@ -20,6 +20,6 @@
 <!-- These resources are around just to allow their values to be customized
      for different hardware and product builds. -->
 <resources>
-    <!-- Preferred max refresh rate at keyguard, if supported by the display. -->
-    <integer name="config_keyguardMaxRefreshRate">60</integer>
+    <!-- The ACK panel exposes a single 120 Hz mode. Use the SystemUI default. -->
+    <integer name="config_keyguardMaxRefreshRate">-1</integer>
 </resources>

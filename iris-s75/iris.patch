@@ -1,0 +1,76 @@
+--- a/drivers/media/platform/qcom/iris/iris_ctrls.c
++++ b/drivers/media/platform/qcom/iris/iris_ctrls.c
+@@ -490,6 +490,11 @@
+ 		core->inst_fw_caps_enc[cap_id].min = caps[i].min;
+ 		core->inst_fw_caps_enc[cap_id].max = caps[i].max;
+ 		core->inst_fw_caps_enc[cap_id].step_or_mask = caps[i].step_or_mask;
++		if (core->iris_platform_data->legacy_vpu5 && cap_id == LEVEL_H264) {
++			core->inst_fw_caps_enc[cap_id].max = V4L2_MPEG_VIDEO_H264_LEVEL_5_2;
++			core->inst_fw_caps_enc[cap_id].step_or_mask |=
++				BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_2);
++		}
+ 		core->inst_fw_caps_enc[cap_id].value = caps[i].value;
+ 		core->inst_fw_caps_enc[cap_id].flags = caps[i].flags;
+ 		core->inst_fw_caps_enc[cap_id].hfi_id = caps[i].hfi_id;
+@@ -626,6 +631,9 @@
+ 	if (inst->codec == V4L2_PIX_FMT_H264) {
+ 		pl.profile = inst->fw_caps[PROFILE_H264].value;
+ 		pl.level = inst->fw_caps[LEVEL_H264].value;
++		/* VPU5 HFI AVC levels are single-bit flags, V4L2 uses indices. */
++		if (inst->domain == ENCODER && inst->core->iris_platform_data->legacy_vpu5)
++			pl.level = BIT(pl.level);
+ 	} else {
+ 		pl.profile = inst->fw_caps[PROFILE_HEVC].value;
+ 		pl.level = inst->fw_caps[LEVEL_HEVC].value;
+--- a/drivers/media/platform/qcom/iris/iris_vb2.c
++++ b/drivers/media/platform/qcom/iris/iris_vb2.c
+@@ -61,6 +61,9 @@
+ 	max_width = caps->max_frame_width;
+ 	min_height = caps->min_frame_height;
+ 	max_height = caps->max_frame_height;
++	if (inst->domain == ENCODER && inst->codec == V4L2_PIX_FMT_H264 &&
++	    inst->core->iris_platform_data->legacy_vpu5)
++		min_width = min_height = 96;
+ 
+ 	if (!(min_width <= width && width <= max_width) ||
+ 	    !(min_height <= height && height <= max_height))
+--- a/drivers/media/platform/qcom/iris/iris_vidc.c
++++ b/drivers/media/platform/qcom/iris/iris_vidc.c
+@@ -458,6 +458,11 @@
+ 	fsize->stepwise.min_height = caps->min_frame_height;
+ 	fsize->stepwise.max_height = caps->max_frame_height;
+ 	fsize->stepwise.step_height = STEP_HEIGHT;
++	if (inst->domain == ENCODER && fsize->pixel_format == V4L2_PIX_FMT_H264 &&
++	    inst->core->iris_platform_data->legacy_vpu5) {
++		fsize->stepwise.min_width = 96;
++		fsize->stepwise.min_height = 96;
++	}
+ 
+ 	return ret;
+ }
+@@ -469,7 +474,7 @@
+ 	struct iris_inst *inst = iris_get_inst(filp);
+ 	struct iris_core *core = inst->core;
+ 	struct platform_inst_caps *caps;
+-	u32 fps, mbpf;
++	u32 fps, mbpf, min_width, min_height;
+ 	int ret = 0;
+ 
+ 	if (inst->domain == DECODER)
+@@ -486,10 +491,14 @@
+ 		return -EINVAL;
+ 
+ 	caps = inst->core->iris_platform_data->inst_caps;
++	min_width = caps->min_frame_width;
++	min_height = caps->min_frame_height;
++	if (fival->pixel_format == V4L2_PIX_FMT_H264 && core->iris_platform_data->legacy_vpu5)
++		min_width = min_height = 96;
+ 	if (fival->width > caps->max_frame_width ||
+-	    fival->width < caps->min_frame_width ||
++	    fival->width < min_width ||
+ 	    fival->height > caps->max_frame_height ||
+-	    fival->height < caps->min_frame_height)
++	    fival->height < min_height)
+ 		return -EINVAL;
+ 
+ 	mbpf = NUM_MBS_PER_FRAME(fival->height, fival->width);

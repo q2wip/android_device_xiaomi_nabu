@@ -1,0 +1,10 @@
+#!/bin/bash
+# Use S73's product-only Codec2 build with the S74 VPU5 module.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+tools=$here/../iris-s73
+root=$HOME/nabu-ack73/ack73-work/integrated
+tmp=$(mktemp -d "$root/build-logs/s74-tools-XXXXXXXX")
+cp "$tools"/{build.py,codec2-v2.patch,image2,module,rebuild,verify} "$tmp/"
+cp "$here/venc.patch" "$tmp/"
+bash "$tmp/rebuild"

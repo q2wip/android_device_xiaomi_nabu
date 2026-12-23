@@ -1,3 +1,10 @@
+# ACK 7.3 module loader
+vendor.all.modules.ready                                                                             u:object_r:vendor_all_modules_ready_prop:s0
+vendor.all.modules.status                                                                            u:object_r:vendor_all_modules_status_prop:s0
+vendor.all.modules.done                                                                              u:object_r:vendor_all_modules_status_prop:s0
+vendor.all.modules.errors                                                                            u:object_r:vendor_all_modules_status_prop:s0
+vendor.nabu.touch.modules.                                                                           u:object_r:vendor_nabu_touch_modules_prop:s0
+
 # Audio
 audio.offload.                                                                                      u:object_r:vendor_audio_prop:s0
 audio.soundtrigger.debug.urser_id                                                                   u:object_r:vendor_audio_prop:s0

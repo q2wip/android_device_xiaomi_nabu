@@ -1,0 +1,21 @@
+cc_library {
+    name: "libqrtr_ack73",
+    vendor: true,
+    srcs: [
+        "lib/logging.c",
+        "lib/qmi.c",
+        "lib/qrtr.c",
+    ],
+    cflags: [
+        "-Wno-error",
+        "-fPIC",
+    ],
+    export_include_dirs: [
+        "include",
+        "lib",
+    ],
+    local_include_dirs: [
+        "include",
+        "src",
+    ],
+}

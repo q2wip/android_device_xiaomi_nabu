@@ -1,0 +1,61 @@
+--- a/sepolicy/vendor/property.te
++++ b/sepolicy/vendor/property.te
+@@ -10,5 +10,9 @@
+ 
+ # ACK 7.3 module loader (init.insmod.sh)
+ vendor_internal_prop(vendor_all_modules_ready_prop);
++vendor_internal_prop(vendor_all_modules_status_prop);
++vendor_internal_prop(vendor_nabu_touch_modules_prop);
+ # on early-init setprop in vendor rc runs in the vendor_init subcontext.
+ set_prop(vendor_init, vendor_all_modules_ready_prop);
++set_prop(vendor_init, vendor_all_modules_status_prop);
++set_prop(vendor_init, vendor_nabu_touch_modules_prop);
+--- a/sepolicy/vendor/property_contexts
++++ b/sepolicy/vendor/property_contexts
+@@ -1,5 +1,9 @@
+ # ACK 7.3 module loader
+ vendor.all.modules.ready                                                                             u:object_r:vendor_all_modules_ready_prop:s0
++vendor.all.modules.status                                                                            u:object_r:vendor_all_modules_status_prop:s0
++vendor.all.modules.done                                                                              u:object_r:vendor_all_modules_status_prop:s0
++vendor.all.modules.errors                                                                            u:object_r:vendor_all_modules_status_prop:s0
++vendor.nabu.touch.modules.                                                                           u:object_r:vendor_nabu_touch_modules_prop:s0
+ 
+ # Audio
+ audio.offload.                                                                                      u:object_r:vendor_audio_prop:s0
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -7,6 +7,7 @@
+ # Bluetooth
+ /vendor/bin/init\.mi\.btmac\.sh                                                                     u:object_r:vendor_qti_init_shell_exec:s0
+ /vendor/bin/init\.insmod\.sh                                                                        u:object_r:init_insmod_sh_exec:s0
++/vendor/bin/init\.insmod\.watch\.sh                                                                  u:object_r:init_insmod_sh_exec:s0
+ 
+ # Block devices
+ # ACK 7.3: UFS platform path is soc@0/1d84000.ufshc.
+--- a/sepolicy/vendor/init_insmod_sh.te
++++ b/sepolicy/vendor/init_insmod_sh.te
+@@ -24,6 +24,23 @@
+ allow init_insmod_sh vendor_configs_file:dir r_dir_perms;
+ allow init_insmod_sh vendor_configs_file:file r_file_perms;
+ 
+-# /vendor/bin/init.insmod.sh finishes with: setprop vendor.all.modules.ready 1
++# /vendor/bin/init.insmod.sh and init.insmod.watch.sh state/log properties
+ set_prop(init_insmod_sh, vendor_all_modules_ready_prop)
++set_prop(init_insmod_sh, vendor_all_modules_status_prop)
++set_prop(init_insmod_sh, vendor_nabu_touch_modules_prop)
+ set_prop(init, vendor_all_modules_ready_prop)
++set_prop(init, vendor_all_modules_status_prop)
++set_prop(init, vendor_nabu_touch_modules_prop)
++# Loader/watchdog read current state to enforce timeout precedence.
++get_prop(init_insmod_sh, vendor_all_modules_ready_prop)
++get_prop(init_insmod_sh, vendor_all_modules_status_prop)
++get_prop(init_insmod_sh, vendor_nabu_touch_modules_prop)
++get_prop(init, vendor_all_modules_ready_prop)
++get_prop(init, vendor_all_modules_status_prop)
++# Init wait_for_prop / adb shell diagnostics must be able to read state.
++get_prop(shell, vendor_all_modules_ready_prop)
++get_prop(shell, vendor_all_modules_status_prop)
++get_prop(shell, vendor_nabu_touch_modules_prop)
++
++# stdio_to_kmsg connects service stdout/stderr to /dev/kmsg_debug.
++allow init_insmod_sh kmsg_debug_device:chr_file w_file_perms;

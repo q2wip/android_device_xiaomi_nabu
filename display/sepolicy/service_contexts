@@ -1,0 +1,3 @@
+# Native mapper stable-c HAL implementation mapper.minigbm.so, declared by
+# external/minigbm/cros_gralloc/mapper_stablec/mapper.minigbm.xml.
+mapper/minigbm    u:object_r:hal_graphics_mapper_service:s0

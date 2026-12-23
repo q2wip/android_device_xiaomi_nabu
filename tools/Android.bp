@@ -1,0 +1,6 @@
+cc_binary {
+    name: "nabu-rtc-set",
+    vendor: true,
+    srcs: ["nabu-rtc-set.c"],
+    cflags: ["-Wall", "-Werror"],
+}

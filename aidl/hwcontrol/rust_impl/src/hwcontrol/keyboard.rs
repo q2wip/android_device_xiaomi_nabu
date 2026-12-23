@@ -6,39 +6,16 @@
 use super::sysfs::SysFSManager;
 use super::err_mgr::mng_err;
 
-/// This function sets the keyboard state.
-/// input: enable: bool
-/// output: Result<(), bool>
-/// The function returns Ok(()) if the operation was successful, otherwise it returns Err(false).
+// This switch controls the internal MCU. It cannot detect pogo attachment.
+const ENABLE: &str = "/sys/devices/platform/xiaomi_keyboard/xiaomi_keyboard_enabled";
+
 pub fn set_keyboard(enable: bool) -> Result<(), bool> {
-    let sysfs_keyboard_node = "/sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status";
-    match SysFSManager::write_to_sysfs(sysfs_keyboard_node, if enable { "enable_keyboard" } else { "disable_keyboard" }) {
-        Ok(_) => Ok(()),
-        Err(e) => {
-            mng_err(e, sysfs_keyboard_node);
-            Err(false)
-        }
-    }
+    SysFSManager::write_to_sysfs(ENABLE, if enable { "1" } else { "0" })
+        .map_err(|e| { mng_err(e, ENABLE); false })
 }
 
-// This function gets the keyboard state.
-// output: Result<bool, bool>
-// The function returns Ok(true) if the keyboard is connected, otherwise it returns Ok(false).
-// Note: the node reports connection status as "1" (connected) / "0" (disconnected),
-// not the enable/disable strings that are written to it to control the keyboard.
 pub fn get_keyboard() -> Result<bool, bool> {
-    let sysfs_keyboard_node = "/sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status";
-    match SysFSManager::read_from_sysfs(sysfs_keyboard_node) {
-        Ok(data) => {
-            if data.trim() == "1" {
-                Ok(true)
-            } else {
-                Ok(false)
-            }
-        }
-        Err(e) => {
-            mng_err(e, sysfs_keyboard_node);
-            Err(false)
-        }
-    }
+    SysFSManager::read_from_sysfs(ENABLE)
+        .map(|value| value.trim() == "1")
+        .map_err(|e| { mng_err(e, ENABLE); false })
 }

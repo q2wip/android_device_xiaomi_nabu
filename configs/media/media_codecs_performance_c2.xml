@@ -7,8 +7,7 @@ Not a Contribution.
 Copyright 2015 The Android Open Source Project
 
 Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-u may obtain a copy of the License at
+You may obtain a copy of the License at
 
      http://www.apache.org/licenses/LICENSE-2.0
 
@@ -19,14 +18,14 @@ See the License for the specific language governing permissions and
 limitations under the License.
 -->
 
+<!--
+    Performance overrides for software Codec2 components only.
+    The QTI c2.qti.* entries were removed because the QTI Codec2 service is
+    not installed. c2.v4l2.* entries are intentionally omitted until real
+    frame-rate measurements are taken on the SM8150 Iris VPU5 hardware.
+-->
 <MediaCodecs>
     <Encoders>
-        <MediaCodec name="c2.qti.avc.encoder" type="video/avc" update="true">
-            <Limit name="measured-frame-rate-320x240" range="106-234" />
-            <Limit name="measured-frame-rate-720x480" range="64-140" />
-            <Limit name="measured-frame-rate-1280x720" range="160-165" />
-            <Limit name="measured-frame-rate-1920x1080" range="100-130" />
-        </MediaCodec>
         <MediaCodec name="c2.android.hevc.encoder" type="video/hevc" update="true">
             <Limit name="measured-frame-rate-320x240" range="22-35" />
         </MediaCodec>
@@ -53,7 +52,7 @@ limitations under the License.
             <Limit name="measured-frame-rate-720x480" range="49-110" />
             <Limit name="measured-frame-rate-1280x720" range="19-41" />
             <Limit name="measured-frame-rate-1920x1080" range="20-30" />
-         </MediaCodec>
+        </MediaCodec>
         <MediaCodec name="c2.android.vp9.encoder" type="video/x-vnd.on2.vp9" update="true">
             <Limit name="measured-frame-rate-320x180" range="109-109" />
             <Limit name="measured-frame-rate-640x360" range="61-61" />
@@ -61,18 +60,6 @@ limitations under the License.
         </MediaCodec>
     </Encoders>
     <Decoders>
-        <MediaCodec name="c2.qti.avc.decoder" type="video/avc" update="true">
-            <Limit name="measured-frame-rate-320x240" range="220-630" />
-            <Limit name="measured-frame-rate-720x480" range="250-513" />
-            <Limit name="measured-frame-rate-1280x720" range="200-420" />
-            <Limit name="measured-frame-rate-1920x1088" range="189-301" />
-        </MediaCodec>
-        <MediaCodec name="c2.qti.avc.decoder.low_latency" type="video/avc" update="true">
-            <Limit name="measured-frame-rate-320x240" range="102-218" />
-            <Limit name="measured-frame-rate-720x480" range="250-513" />
-            <Limit name="measured-frame-rate-1280x720" range="200-420" />
-            <Limit name="measured-frame-rate-1920x1088" range="189-301" />
-        </MediaCodec>
         <MediaCodec name="c2.android.avc.decoder" type="video/avc" update="true">
             <Limit name="measured-frame-rate-320x240" range="196-760" />
             <Limit name="measured-frame-rate-720x480" range="56-77" />

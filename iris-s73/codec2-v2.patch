@@ -1,0 +1,73 @@
+--- a/external/v4l2_codec2/components/VideoFramePool.cpp
++++ b/external/v4l2_codec2/components/VideoFramePool.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include <C2BlockInternal.h>
+ #include <bufferpool/BufferPoolTypes.h>
++#include <bufferpool2/BufferPoolTypes.h>
+ 
+ #include <android/hardware_buffer.h>
+ #include <android/hardware/graphics/common/1.0/types.h>
+@@ -78,6 +79,15 @@
+             const auto *handle = block.handle();
+             if (!handle || handle->numFds < 1) return std::nullopt;
+             return android::getDmabufId(handle->data[0]);
++        }
++        // AIDL pools have their own metadata and GetBufferPoolData overload.
++        if (blockPoolData && blockPoolData->getType() == _C2BlockPoolData::TYPE_BUFFERPOOL2) {
++            std::shared_ptr<::aidl::android::hardware::media::bufferpool2::BufferPoolData> data;
++            if (!_C2BlockFactory::GetBufferPoolData(blockPoolData, &data) || !data) {
++                ALOGE("AIDL buffer pool metadata unavailable");
++                return std::nullopt;
++            }
++            return data->mId;
+         }
+         if (!blockPoolData || blockPoolData->getType() != _C2BlockPoolData::TYPE_BUFFERPOOL) {
+             ALOGE("Obtained C2GraphicBlock is not bufferpool-backed.");
+--- a/external/v4l2_codec2/v4l2/V4L2Encoder.cpp
++++ b/external/v4l2_codec2/v4l2/V4L2Encoder.cpp
+@@ -8,6 +8,7 @@
+ #include <v4l2_codec2/v4l2/V4L2Encoder.h>
+ 
+ #include <stdint.h>
++#include <algorithm>
+ #include <optional>
+ #include <vector>
+ 
+@@ -511,7 +512,13 @@
+ 
+     // Calculate the input coded size from the format.
+     // TODO(dstaessens): How is this different from mInputLayout->coded_size()?
+-    mInputCodedSize = V4L2Device::allocatedSizeFromV4L2Format(*format);
++    // A page-rounded sizeimage includes tail padding, not extra Y rows.
++    // Let minigbm place UV using the negotiated NV12 height.
++    if (!mInputLayout->mMultiPlanar && mInputLayout->mFormat == VideoPixelFormat::NV12) {
++        mInputCodedSize = mInputLayout->mCodedSize;
++    } else {
++        mInputCodedSize = V4L2Device::allocatedSizeFromV4L2Format(*format);
++    }
+ 
+     // Configuring the input format might cause the output buffer size to change.
+     auto outputFormat = mOutputQueue->getFormat();
+@@ -802,7 +809,20 @@
+         buffer->setPlaneDataOffset(0, planes[0].mOffset);
+         bytesUsed += planes[0].mOffset;
+         // Workaround: filling length should not be needed. This is a bug of videobuf2 library.
+-        buffer->setPlaneSize(0, bytesUsed);
++        // Iris rounds single-plane NV12 sizeimage up to a page. Keep the
++        // payload separate. vb2 checks the capacity against the imported fd.
++        size_t capacity = bytesUsed;
++        if (format == VideoPixelFormat::NV12) {
++            capacity = std::max<size_t>(capacity, mInputLayout->mPlanes[0].mSize);
++            if (index == 0) {
++                ALOGI("Iris NV12 coded=%dx%d stride=%u offset=%zu uv=%zu length=%zu used=%zu",
++                      mInputLayout->mCodedSize.width, mInputLayout->mCodedSize.height,
++                      static_cast<unsigned>(mInputLayout->mPlanes[0].mStride),
++                      static_cast<size_t>(planes[0].mOffset), static_cast<size_t>(planes[1].mOffset),
++                      capacity, bytesUsed);
++            }
++        }
++        buffer->setPlaneSize(0, capacity);
+         buffer->setPlaneBytesUsed(0, bytesUsed);
+         // We only have one memory plane so we shall submit only one FD. The others are duplicates
+         // of the first one anyway.

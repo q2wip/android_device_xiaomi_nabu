@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+cd ~/crd-a17
+export PATH="$PWD/out/host/linux-x86/bin:$PWD/prebuilts/kernel-build-tools/linux-x86/bin:$PATH" LC_ALL=C
+p=out/target/product/nabu_ack73
+d=$1
+exec 9>>"$HOME/nabu-ack73/ack73-work/integrated/build-logs/graphics.lock"
+flock -n 9
+test ! -f "$d/vendor.img"
+echo "f80cacfb2004003ae4cd35457042e2cebb3993889d9ad8e9b2e31149e1da14bf  $p/vendor.img" |sha256sum -c -
+if [[ ! -d "$d/vendor" ]]; then cp -a --reflink=auto "$p/vendor" "$d/"; fi
+cp "$d"/libv4l2_codec2_*.so "$d/vendor/lib64/"
+cp "$d/qcom-iris.ko" "$d/vendor/lib/modules/"
+sed -i 's/^debug.stagefright.c2-poolmask=0xf50000$/debug.stagefright.c2-poolmask=0xf70000/' "$d/vendor/build.prop"
+grep -Fx 'debug.stagefright.c2-poolmask=0xf70000' "$d/vendor/build.prop"
+int=$p/obj/PACKAGING/vendor_intermediates
+build_image "$d/vendor" "$int/vendor_image_info.txt" "$d/vendor.img" "$p/system" --input-directory-filter-file "$int/file_list.txt"
+cd "$d"
+sha256sum vendor.img > new.sha256
+cat new.sha256
+stat -c %s vendor.img

@@ -15,3 +15,6 @@ get_prop(hal_sensors_default, vendor_adsprpc_prop)
 
 # Access to the QTI diag interface (calibration / debug logging)
 allow hal_sensors_default vendor_diag_device:chr_file rw_file_perms;
+
+# Mainline SSC sensors HAL: QMI over QRTR to the SLPI SSC service
+allow hal_sensors_default self:qipcrtr_socket { create bind getattr getopt setopt read write sendto recvfrom };

@@ -4,7 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-DEVICE_PATH := device/xiaomi/nabu
+DEVICE_PATH := device/xiaomi/nabu_ack73
+
+# Explicit ACK 7.3 isolated build variant. The default device/xiaomi/nabu
+# (4.14 + local KSU/ntsync) tree is intentionally left untouched.
 
 # A/B
 AB_OTA_UPDATER := true
@@ -31,11 +34,13 @@ TARGET_CPU_ABI := arm64-v8a
 TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := cortex-a76
 
-TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv8-2a
-TARGET_2ND_CPU_ABI := armeabi-v7a
-TARGET_2ND_CPU_ABI2 := armeabi
-TARGET_2ND_CPU_VARIANT := cortex-a76
+# ACK 7.3 variant builds 64-bit only. Enabling TARGET_2ND_ARCH=arm makes Soong
+# instantiate arm variants for every module in the shared tree; the unused MTK
+# vendor/xiaomi/libmali-r54 Android.bp has arm variants whose dependencies
+# (libFrameRecord/libDefaultFpsActor/libNoFpsActor) are 64-bit only, which
+# aborts soong_build analysis for any 32-bit product in this tree.
+TARGET_SUPPORTS_32_BIT_APPS := false
+TARGET_SUPPORTS_64_BIT_APPS := true
 
 # Art
 WITH_DEXPREOPT_DEBUG_INFO := false
@@ -44,6 +49,7 @@ USE_DEX2OAT_DEBUG := false
 
 # Audio
 AUDIO_FEATURE_ENABLED_AHAL_EXT := false
+AUDIO_FEATURE_ENABLED_GKI := true
 AUDIO_FEATURE_ENABLED_EXT_AMPLIFIER := true
 AUDIO_FEATURE_ENABLED_DLKM := true
 AUDIO_FEATURE_ENABLED_DS2_DOLBY_DAP := false
@@ -86,20 +92,56 @@ TARGET_FS_CONFIG_GEN := $(DEVICE_PATH)/config.fs
 BOARD_BOOT_HEADER_VERSION := 3
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
-BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 swiotlb=2048 loop.max_part=7 androidboot.usbcontroller=a600000.dwc3 kpti=off
-BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery kpti=off cgroup_disable=pressure
+BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 swiotlb=2048 loop.max_part=7 androidboot.usbcontroller=a600000.usb kpti=off
+BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery cgroup_disable=pressure ramoops_memreserve=4M
+# ACK 7.3 M3 bring-up debug flags; remove permissive/fw_devlink/clk_ignore_unused/pd_ignore_unused
+# before production (see m3-crdroid-integration.md M3/M4 lists).
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive fw_devlink=permissive clk_ignore_unused pd_ignore_unused deferred_probe_timeout=120 printk.devkmsg=on
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-BOARD_KERNEL_SEPARATED_DTBO := true
+# ACK 7.3 uses a single complete nabu DTB (no overlay .dtbo sources).
+# Avoid kernel.mk running mkdtboimg with empty input; ship the compatible
+# prebuilt no-op dtbo instead (see DTS/DTBO report).
+BOARD_KERNEL_SEPARATED_DTBO := false
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo-m3.img
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
-TARGET_KERNEL_SOURCE := kernel/xiaomi/nabu
+# ACK android18-7.3 (Linux 7.3). Offline integration keeps the 4.14 tree
+# (kernel/xiaomi/nabu + local KSU patches) untouched and exposes the M2/M3 tree
+# as kernel/xiaomi/nabu-7.3 (symlink to ~/nabu-ack73/common at build time).
+TARGET_KERNEL_SOURCE := kernel/xiaomi/nabu-7.3
+# Only *.config fragments after gki_defconfig are merged by kernel.mk
+# (db845c_gki.fragment has been renamed/copied as vendor/db845c_gki.config).
 TARGET_KERNEL_CONFIG := \
-    vendor/sm8150-perf_defconfig \
-    vendor/debugfs.config \
-    vendor/xiaomi/sm8150-common.config \
-    vendor/xiaomi/nabu.config
+    gki_defconfig \
+    vendor/db845c_gki.config \
+    vendor/xiaomi_sm8150.config \
+    vendor/nabu.config \
+    vendor/nabu-flathub.config \
+    vendor/nabu-droidspaces.config
+# arch/arm64/boot/dts-relative paths; prevents dtb.img from concatenating every qcom board.
+TARGET_KERNEL_DTB := qcom/sm8150-xiaomi-nabu.dtb
+TARGET_DTB_LIST_WILDCARD := qcom/sm8150-xiaomi-nabu
 
 TARGET_KERNEL_NO_GCC := true
+
+# Kernel modules (ACK 7.3). nabu has no vendor_dlkm; kernel.mk falls back to
+# /vendor/lib/modules and writes modules.load from BOARD_VENDOR_KERNEL_MODULES_LOAD.
+BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load))
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load.vendor_boot))
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load.recovery))
+BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)
+# BOARD_VENDOR_KERNEL_MODULES (absolute .ko paths) is optional; xaga-style
+# kernel.mk installs all built modules and only auto-loads modules.load.
+
+# Kernel LTO
+# The base sm8150 defconfig disables ThinLTO, so vmlinux was linked with full
+# clang LTO and ld.lld got OOM-killed on this 30 GiB host. ThinLTO splits the
+# link into per-module backends and fits comfortably in RAM.
+KERNEL_LTO := thin
+# Rust ThinLTO + DEBUG_INFO_BTF cannot exclude Rust CUs with pahole 1.25;
+# same flags as xaga BoardConfigCommon.mk and M2 build.
+TARGET_KERNEL_ADDITIONAL_FLAGS += KRUSTFLAGS=-Cdebuginfo=0
+TARGET_KERNEL_ADDITIONAL_FLAGS += KBUILD_GENDWARFKSYMS_STABLE=1
 
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 262144 # (BOARD_KERNEL_PAGESIZE * 64)
@@ -159,11 +201,23 @@ VENDOR_SECURITY_PATCH := 2024-12-01
 
 # Sepolicy
 include device/qcom/sepolicy_vndr/SEPolicy.mk
+
+# render-fix: variant-only mirror of QCOM legacy-um/generic/vendor/common
+# Replaces only that directory in BOARD_VENDOR_SEPOLICY_DIRS; the mirror's
+# file_contexts changes only /dev/dri/renderD128 to gpu_device, keeping card0.
+BOARD_VENDOR_SEPOLICY_DIRS := $(patsubst device/qcom/sepolicy_vndr/legacy-um/generic/vendor/common,$(DEVICE_PATH)/display/sepolicy-qcom-common,$(BOARD_VENDOR_SEPOLICY_DIRS))
+
 include device/lineage/sepolicy/libion/sepolicy.mk
 include device/lineage/sepolicy/libperfmgr/sepolicy.mk
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/public
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+# Mainline DRM/minigbm display policy. Appended after the QCOM/variant dirs so
+# its /dev/dri/renderD128 gpu_device label overrides the legacy graphics_device
+# label in qcom legacy-um file_contexts.
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    $(DEVICE_PATH)/display/sepolicy \
+    external/minigbm/cros_gralloc/sepolicy
 BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE := true
 
 # Treble
@@ -197,12 +251,25 @@ BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
 BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
 
 # VINTF
+# The first matrix input carries non-<hal> entries; declare the Linux 7.3 kernel
+# there because the A17 framework matrices only go up to 6.18.
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := \
+    $(DEVICE_PATH)/vintf/kernel_compatibility_matrix.xml \
+    $(DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE)
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
     hardware/qcom-caf/common/vendor_framework_compatibility_matrix.xml \
     hardware/xiaomi/vintf/xiaomi_framework_compatibility_matrix.xml \
     $(DEVICE_PATH)/vintf/nabu_framework_compatibility_matrix.xml
 DEVICE_MATRIX_FILE += hardware/qcom-caf/common/compatibility_matrix.xml
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
+# Dedicated ACK 7.3 device manifest entry point. The 7.3 manifest content is
+# owned by the init/sepolicy/manifest integration work and expected at
+# device/xiaomi/nabu_ack73/manifest-nabu-ack73.xml. Until that file exists,
+# fall back to the copied firstbuild manifest.xml so this tree stays parseable.
+ACK73_DEVICE_MANIFEST := $(DEVICE_PATH)/manifest-nabu-ack73.xml
+ifeq (,$(wildcard $(ACK73_DEVICE_MANIFEST)))
+ACK73_DEVICE_MANIFEST := $(DEVICE_PATH)/manifest.xml
+endif
+DEVICE_MANIFEST_FILE += $(ACK73_DEVICE_MANIFEST)
 
 # Wi-Fi
 BOARD_WLAN_DEVICE := qcwcn
@@ -212,13 +279,19 @@ BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
 BOARD_WPA_SUPPLICANT_PRIVATE_LIB_EVENT := "ON"
 WIFI_DRIVER_DEFAULT := qca_cld3
-WIFI_DRIVER_STATE_CTRL_PARAM := "/dev/wlan"
+# ACK 7.3: mainline ath10k_snoc creates wlan0 via nl80211; there is no QTI
+# /dev/wlan node. Compile out libwifi-hal's driver_state toggle so Wi-Fi
+# start does not fail on a missing /dev/wlan before reaching the driver.
+WIFI_DRIVER_STATE_CTRL_PARAM :=
 WIFI_FEATURE_HOSTAPD_11AX := true
-WIFI_DRIVER_STATE_OFF := "OFF"
-WIFI_DRIVER_STATE_ON := "ON"
+WIFI_DRIVER_STATE_OFF :=
+WIFI_DRIVER_STATE_ON :=
 WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP}, 1}}, {{{STA}, 1}, {{P2P, NAN}, 1}}
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION := VER_0_8_X
+
+# GPU/DRM firmware path and Mesa Freedreno/Turnip build configuration.
+include device/xiaomi/nabu_ack73/gpu/BoardConfigGpu.mk
 
 # Inherit the proprietary files
 include vendor/xiaomi/nabu/BoardConfigVendor.mk

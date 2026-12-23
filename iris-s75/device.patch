@@ -1,0 +1,41 @@
+--- a/device/xiaomi/nabu_ack73/configs/media/media_codecs_c2.xml
++++ b/device/xiaomi/nabu_ack73/configs/media/media_codecs_c2.xml
+@@ -10,8 +10,8 @@
+     (no TEE/KeyMint/secure allocator support in this bring-up).
+     AOSP software Codec2 (com.android.media.swcodec) remains available as the
+     fallback; its components are provided by the swcodec APEX.
+-    Limits below start from the external/v4l2_codec2 README example
+-    (conservative); tune only after real-device decode/encode validation.
++    AVC encoder limits mirror nabu QTI. Performance points describe the
++    reference configuration, not measured throughput on this build.
+ -->
+ <Included>
+     <Decoders>
+@@ -51,13 +51,22 @@
+ 
+     <Encoders>
+         <MediaCodec name="c2.v4l2.avc.encoder" type="video/avc">
+-            <Limit name="size" min="128x128" max="1920x1088" />
++            <Limit name="size" min="96x96" max="4096x2304" />
++            <Limit name="block-count" range="36-36864" /> <!--max-spatial: 4096x2304 -->
+             <Limit name="alignment" value="2x2" />
+             <Limit name="block-size" value="16x16" />
+-            <Limit name="blocks-per-second" range="1-244800" />
+-            <Limit name="bitrate" range="1-12000000" />
+-            <Limit name="concurrent-instances" max="8" />
+-            <Limit name="performance-point-1280x720" range="30-30" />
++            <Limit name="blocks-per-second" min="36" max="1958400" />
++            <Limit name="bitrate" range="1-160000000" />
++            <Limit name="frame-rate" range="1-480" />
++            <Limit name="concurrent-instances" max="16" />
++            <Limit name="performance-point-4096x2304" value="56" />
++            <Limit name="performance-point-4096x2160" value="60" />
++            <Limit name="performance-point-3840x2160" value="60" />
++            <Limit name="performance-point-1920x1080" value="240" />
++            <Limit name="performance-point-1280x720" value="480" />
++            <Feature name="bitrate-modes" value="VBR,CBR" />
++            <Feature name="intra-refresh" />
++            <Feature name="can-swap-width-height" value="1" />
+         </MediaCodec>
+     </Encoders>
+ </Included>

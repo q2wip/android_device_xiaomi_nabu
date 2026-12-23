@@ -4,9 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Leave the tablet's internal HID bridge off until Nabu Extensions
+# applies the saved keyboard switch. The node is created by a module.
+on post-fs-data
+    wait /sys/devices/platform/xiaomi_keyboard/xiaomi_keyboard_enabled 3
+    write /sys/devices/platform/xiaomi_keyboard/xiaomi_keyboard_enabled 0
+    chown system system /sys/devices/platform/xiaomi_keyboard/xiaomi_keyboard_enabled
+    chmod 0660 /sys/devices/platform/xiaomi_keyboard/xiaomi_keyboard_enabled
+
 on init
-    chown system system /sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status
-    chmod 0664 /sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status
     chown system system /sys/touchpanel/pen
     chmod 0644 /sys/touchpanel/pen
     chown system system /sys/touchpanel/double_tap

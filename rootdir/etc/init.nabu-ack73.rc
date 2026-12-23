@@ -1,0 +1,493 @@
+# ACK 7.3 (M3) integration: module loading, minimal AOSP USB gadget, late touch load,
+# and minimal disable overrides for stock 4.14 QTI vendor services.
+# Imported from init.qcom.rc. Stock 4.14 init.qcom.usb.rc/QTI services are kept on disk
+# but not imported/started here.
+
+service insmod_sh /vendor/bin/init.insmod.sh /vendor/etc/init.insmod.qcom.cfg
+    class main
+    user root
+    group root system
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+service insmod_touch_sh /vendor/bin/init.insmod.sh /vendor/etc/init.insmod.touch.cfg
+    class main
+    user root
+    group root system
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+# Bounded-wait backstop: if init.insmod.sh never reaches a terminal state,
+# mark status=timeout ready=0 done=1 after 60s so post-fs-data/boot can continue
+# to USB/adbd diagnostics.
+service insmod_watchdog /vendor/bin/init.insmod.watch.sh vendor.all.modules 60
+    class main
+    user root
+    group root system
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+# ACK 7.3: MPSS has auto_boot=false in the upstream SM8150 DTS. Its firmware
+# is at /vendor/firmware/qcom/sm8150/xiaomi/nabu/modem.mbn; start the node by
+# name once init.insmod.sh has loaded qcom_q6v5_pas and the other modules.
+service start_modem_sh /vendor/bin/init.nabu.remoteproc.sh modem
+    class main
+    user root
+    group root system
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    oneshot
+
+service nabu-rtc-set /vendor/bin/nabu-rtc-set
+    class main
+    user root
+    group root
+    capabilities SYS_TIME DAC_OVERRIDE
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+# Lightweight periodic system -> RTC writeback. The kernel rtc_hctosys path
+# seeds CLOCK_REALTIME from rtc0 at boot; this daemon keeps RTC in sync after
+# NTP/system time corrections. It writes the current CLOCK_REALTIME and never
+# consumes /data/local/tmp/rtc_epoch, so a stale epoch cannot be replayed.
+service nabu-rtc-sync /vendor/bin/nabu-rtc-set --sync-daemon
+    class main
+    user root
+    group root
+    capabilities SYS_TIME DAC_OVERRIDE
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    stdio_to_kmsg
+
+service init.nabu.dsp-boot-sh /vendor/bin/init.nabu.dsp-boot.sh
+    class main
+    user root
+    group root system
+    capabilities SYS_TIME DAC_OVERRIDE
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+service init.nabu.debug-sh /vendor/bin/init.nabu.debug.sh
+    class main
+    user root
+    group root system
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    oneshot
+    stdio_to_kmsg
+
+service vendor.rmtfs /vendor/bin/rmtfs -r -o /data/vendor/rmtfs -v
+    class core
+    user root
+    group root
+    disabled
+    stdio_to_kmsg
+
+service vendor.tqftpserv /vendor/bin/tqftpserv -d
+    class core
+    user root
+    group root
+    disabled
+    stdio_to_kmsg
+
+service vendor.hexagonrpcd-sdsp /vendor/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R /data/vendor/hexagonrpcd-root
+    class core
+    user root
+    group root
+    disabled
+    stdio_to_kmsg
+
+on property:vendor.all.modules.done=1
+    chmod 0666 /dev/rtc0
+    start nabu-rtc-set
+    start nabu-rtc-sync
+    start init.nabu.dsp-boot-sh
+
+on early-init
+    setprop vendor.all.modules.ready 0
+    setprop vendor.all.modules.status running
+    setprop vendor.all.modules.errors 0
+    setprop vendor.all.modules.done 0
+    start insmod_sh
+    start insmod_watchdog
+
+on init
+    setprop sys.usb.controller a600000.usb
+    setprop debug.gralloc.gfx_ubwc_disable 1
+
+on post-fs
+    wait /dev/qseecom 5
+    insmod /vendor/etc/nabu/nabu_rpmb.ko
+    wait /dev/sg0 5
+    start vendor.qseecomd
+    stop qseecom-service
+
+# Debug-only early configfs ADB path. debug/debug.mk sets
+# ro.boot.apex.early_adbd=true on userdebug builds: apexd-bootstrap then mounts
+# com.android.adbd during early-init and perform_apex_config parses its
+# init.rc override, providing /apex/com.android.adbd/bin/adbd as a
+# non-updatable service. Bring up configfs ADB at post-fs so it is usable even
+# if late-fs or post-fs-data blocks.
+on post-fs && property:ro.boot.apex.early_adbd=true
+    # Bounded wait for mainline DWC3/PHY probe to register the UDC. Modules are
+    # loaded by insmod_sh from early-init; do not add an unbounded wait on
+    # vendor.all.modules.ready here.
+    wait /sys/class/udc/a600000.usb 10
+    # init.qcom.usb.rc (which used to mount configfs) is not imported on ACK 7.3.
+    mount configfs none /config
+    # Minimal AOSP configfs gadget (adb) for mainline DWC3 UDC a600000.usb.
+    # QTI f_gsi/diag/cser functions do not exist in ACK 7.3.
+    mkdir /config/usb_gadget/g1 0770 shell shell
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
+    write /config/usb_gadget/g1/strings/0x409/manufacturer Xiaomi
+    write /config/usb_gadget/g1/strings/0x409/product "Xiaomi Pad 5"
+    mkdir /config/usb_gadget/g1/functions/ffs.adb
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 shell shell
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+    mkdir /dev/usb-ffs 0775 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    setprop sys.usb.controller a600000.usb
+    setprop sys.usb.configfs 2
+    setprop sys.usb.config adb
+    # Start adbd explicitly; it will write functionfs descriptors and set
+    # sys.usb.ffs.ready=1.
+    start adbd
+    # Try before queued late-fs actions. Keep the FFS trigger for retries.
+    wait /dev/usb-ffs/adb/ep1 5
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration adb
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+on post-fs-data
+    wait_for_prop vendor.all.modules.done 1
+
+# Non-debug fallback path. init initializes sys.usb.configfs to 0 and the
+# debug-only post-fs action above sets it to 2, so debug builds skip this
+# duplicate setup while release builds keep their existing boot-time behavior.
+on boot && property:sys.usb.configfs=0
+    # Bounded wait for mainline DWC3/PHY probe to register the UDC.
+    wait /sys/class/udc/a600000.usb 10
+    # init.qcom.usb.rc is not imported on ACK 7.3, so mount configfs here.
+    mount configfs none /config
+    # Minimal AOSP configfs gadget (adb) for mainline DWC3 UDC a600000.usb.
+    # QTI f_gsi/diag/cser functions do not exist in ACK 7.3.
+    mkdir /config/usb_gadget/g1 0770 shell shell
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
+    write /config/usb_gadget/g1/strings/0x409/manufacturer Xiaomi
+    write /config/usb_gadget/g1/strings/0x409/product "Xiaomi Pad 5"
+    mkdir /config/usb_gadget/g1/functions/ffs.adb
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 shell shell
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+    mkdir /dev/usb-ffs 0775 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    setprop sys.usb.controller a600000.usb
+    setprop sys.usb.configfs 2
+    setprop sys.usb.config adb
+
+# Both boot paths have created g1 by now. system_server opens both ep0
+# nodes at startup and keeps the descriptors across USB mode changes.
+on boot
+    mkdir /config/usb_gadget/g1/functions/ffs.mtp
+    mkdir /config/usb_gadget/g1/functions/ffs.ptp
+    mkdir /dev/usb-ffs/mtp 0770 mtp mtp
+    mkdir /dev/usb-ffs/ptp 0770 mtp mtp
+    mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
+    mount functionfs ptp /dev/usb-ffs/ptp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
+
+# configfs=2 selects our FunctionFS rules. AOSP's =1 rules assume
+# mtp.gs0 and ptp.gs1, which are absent on this ACK kernel.
+# UsbHandlerLegacy requests none and waits for its ack between modes.
+on property:sys.usb.config=none && property:sys.usb.configfs=2
+    write /config/usb_gadget/g1/UDC none
+    stop adbd
+    setprop sys.usb.ffs.ready 0
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    setprop sys.usb.state none
+
+on property:sys.usb.config=adb && property:sys.usb.configfs=2
+    start adbd
+
+on property:sys.usb.config=adb && property:sys.usb.configfs=2 && property:sys.usb.ffs.ready=1
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration adb
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state adb
+
+on property:sys.usb.config=mtp && property:sys.usb.configfs=2
+    write /config/usb_gadget/g1/idProduct 0x4EE1
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration mtp
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state mtp
+
+on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=2
+    start adbd
+
+on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=2 && property:sys.usb.ffs.ready=1
+    write /config/usb_gadget/g1/idProduct 0x4EE2
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration mtp_adb
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state mtp,adb
+
+on property:sys.usb.config=ptp && property:sys.usb.configfs=2
+    write /config/usb_gadget/g1/idProduct 0x4EE5
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration ptp
+    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ptp
+
+on property:sys.usb.config=ptp,adb && property:sys.usb.configfs=2
+    start adbd
+
+on property:sys.usb.config=ptp,adb && property:sys.usb.configfs=2 && property:sys.usb.ffs.ready=1
+    write /config/usb_gadget/g1/idProduct 0x4EE6
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration ptp_adb
+    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ptp,adb
+
+on property:sys.boot_completed=1 && property:vendor.nabu.touch.enable=1
+    # Opt in after panel power-on while FD recovery is under investigation.
+    start insmod_touch_sh
+
+# ---------------------------------------------------------------------------
+# ACK 7.3 minimal disable overrides for stock 4.14 QTI vendor services that are
+# defined in /vendor/etc/init/*.rc or hardware rc files (parsed after this file).
+# They lack their 4.14 kernel ABI/TEE/firmware and would otherwise enter a
+# service restart loop or destabilize bring-up. Each definition shadows the
+# later vendor definition (init logs an ignored duplicate warning). Remove an
+# override when its AOSP/mainline replacement service is added.
+# ---------------------------------------------------------------------------
+
+# Time / RTC: stock QTI time_daemon adds persisted genoff from
+# /mnt/vendor/persist/time and /data/vendor/time (ats_*) to CLOCK_REALTIME at
+# boot. With rtc-pm8xxx + rtc_hctosys now providing the correct RTC time, that
+# stale offset shifts system time at startup. Override the service with a
+# no-op so both class main and the stock init.time_daemon.rc start action are
+# harmless; RTC persistence is handled by nabu-rtc-sync above.
+service time_daemon /system/bin/true
+    override
+    user root
+    group root
+    disabled
+    oneshot
+
+# QSEE listeners are isolated from vendor storage and normal userdata.
+service vendor.qseecomd /vendor/bin/nabu-tee
+    override
+    user root
+    group root system drmrpc
+    seclabel u:r:tee:s0
+    disabled
+    restart_period 5
+
+service qseecom-service /vendor/bin/hw/vendor.qti.hardware.qseecom@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service keymaster-4-1 /vendor/bin/hw/android.hardware.keymaster@4.1-service-qti
+    override
+    class early_hal
+    user system
+    group system drmrpc
+    restart_period 5
+
+service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
+    override
+    class early_hal
+    user system
+    group system drmrpc
+    restart_period 5
+
+service qteeconnector-hal-1-0 /vendor/bin/hw/vendor.qti.hardware.qteeconnector@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service soter-1-0 /vendor/bin/hw/vendor.qti.hardware.soter@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service tui_comm-1-0 /vendor/bin/hw/vendor.qti.hardware.tui_comm@1.0-service-qti
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.vppservice /vendor/bin/vppservice
+    override
+    user media
+    disabled
+    oneshot
+
+# Sensors / QTI ADSP / FastRPC (SLPI userspace protocol differs on 7.3)
+service vendor.sensors /vendor/bin/sscrpcd sensorspd
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.sensors.qti /vendor/bin/sensors.qti
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.cdsprpcd /vendor/bin/cdsprpcd
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.audioadsprpcd_audiopd /vendor/bin/audioadsprpcd audiopd
+    override
+    user media
+    disabled
+    oneshot
+
+# Thermal / charging / power 4.14 daemons
+service mi_thermald /system/vendor/bin/mi_thermald
+    override
+    user root
+    disabled
+    oneshot
+
+service batterysecret /vendor/bin/batterysecret
+    override
+    user root
+    disabled
+    oneshot
+
+# Wi-Fi / Bluetooth / connectivity QTI daemons (ath10k_snoc + AOSP BT later)
+service vendor.cnd /system/vendor/bin/cnd
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.rmt_storage /vendor/bin/rmt_storage
+    override
+    user root
+    disabled
+    oneshot
+
+service vendor.tftp_server /vendor/bin/tftp_server
+    override
+    user root
+    disabled
+    oneshot
+
+# ACK 7.3: mainline qrtr.ko includes the in-kernel QRTR name service
+# (net/qrtr/ns.c). The stock userspace daemon conflicts with it and exits 1
+# every 5 s (plus updatable_crashing health checks); keep it disabled.
+service vendor.qrtr-ns /vendor/bin/qrtr-ns -f
+    override
+    user vendor_qrtr
+    group vendor_qrtr
+    capabilities NET_BIND_SERVICE
+    disabled
+    oneshot
+
+service vendor.bluetooth-1-0-qti /vendor/bin/hw/android.hardware.bluetooth@1.0-service-qti
+    override
+    user bluetooth
+    disabled
+    oneshot
+
+# Removed QTI HIDL/AIDL HALs from the 7.3 manifest cleanup
+service neuralnetworks_hal_service /vendor/bin/hw/android.hardware.neuralnetworks@1.3-service-qti
+    override
+    user system
+    disabled
+    oneshot
+
+service display-color-hal-1-0 /vendor/bin/hw/vendor.display.color@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service alarm-hal-1-0 /vendor/bin/hw/vendor.qti.hardware.alarm@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.capabilityconfigstore /vendor/bin/hw/vendor.qti.hardware.capabilityconfigstore@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor.dspservice /vendor/bin/dspservice
+    override
+    user system
+    disabled
+    oneshot
+
+service qccvndhalservice /vendor/bin/hw/vendor.qti.hardware.qccvndhal@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service sensorscal-hal-1-0 /vendor/bin/hw/vendor.qti.hardware.sensorscalibrate@1.0-service
+    override
+    user system
+    disabled
+    oneshot
+
+service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-service
+    override
+    user mediacodec
+    disabled
+    oneshot
+
+# Lineage AIDL camera provider hosting camera.nabu (CAMSS V4L2 + software ISP).
+# 'override' replaces the packaged service definition, so repeat all options.
+# group media is required for /dev/video* (0660 media:media); /dev/media* and
+# /dev/v4l-subdev* are group camera.
+service vendor.camera.provider /vendor/bin/hw/android.hardware.camera.provider-service.lineage
+    override
+    interface aidl android.hardware.camera.provider.ICameraProvider/internal/0
+    class hal
+    user cameraserver
+    group audio camera input drmrpc usb media
+    ioprio rt 4
+    capabilities SYS_NICE
+    task_profiles CameraServiceCapacity MaxPerformance

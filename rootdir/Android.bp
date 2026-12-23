@@ -68,6 +68,24 @@ sh_binary {
     vendor: true,
 }
 
+sh_binary {
+    name: "init.nabu.remoteproc.sh",
+    src: "bin/init.nabu.remoteproc.sh",
+    vendor: true,
+}
+
+sh_binary {
+    name: "init.nabu.dsp-boot.sh",
+    src: "bin/init.nabu.dsp-boot.sh",
+    vendor: true,
+}
+
+sh_binary {
+    name: "init.nabu.debug.sh",
+    src: "bin/init.nabu.debug.sh",
+    vendor: true,
+}
+
 // Init configuration files
 prebuilt_etc {
     name: "init.mi_perf.rc",
@@ -86,6 +104,13 @@ prebuilt_etc {
 prebuilt_etc {
     name: "init.qcom.rc",
     src: "etc/init.qcom.rc",
+    sub_dir: "init/hw",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.nabu-ack73.rc",
+    src: "etc/init.nabu-ack73.rc",
     sub_dir: "init/hw",
     vendor: true,
 }

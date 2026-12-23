@@ -20,8 +20,9 @@ ro.radio.noril=true
 # Media
 ro.odm.build.media_performance_class=30
 
-# eBPF
-ro.bpf.kver_override=5.10.239
+# eBPF: spoof LTS kernel version for userspace NetBpfLoad/kernel checks
+# (Linux 7.3 is newer than the 6.18 max in A17 BPF program ranges; see xaga)
+ro.bpf.kver_override=6.18.0
 
 # FUSE
 persist.sys.fuse.passthrough.enable=true

@@ -1,0 +1,12 @@
+service vendor.sensors-hal-nabu /vendor/bin/hw/android.hardware.sensors-service.nabu
+    class hal
+    user system
+    group system input
+    interface aidl android.hardware.sensors.ISensors/default
+    rlimit rtprio 10 10
+    stdio_to_kmsg
+
+# SLPI/hexagonrpcd are started before the slower DSPs; starting here as well
+# ensures the HAL comes up early if the class start raced with hexagonrpcd.
+on property:init.svc.vendor.hexagonrpcd-sdsp=running
+    start vendor.sensors-hal-nabu

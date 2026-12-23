@@ -1,0 +1,29 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+sh_binary {
+    name: "init.insmod.sh",
+    src: "init.insmod.sh",
+    vendor: true,
+}
+
+sh_binary {
+    name: "init.insmod.watch.sh",
+    src: "init.insmod.watch.sh",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.insmod.qcom.cfg",
+    src: "init.insmod.qcom.cfg",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "init.insmod.touch.cfg",
+    src: "init.insmod.touch.cfg",
+    vendor: true,
+}

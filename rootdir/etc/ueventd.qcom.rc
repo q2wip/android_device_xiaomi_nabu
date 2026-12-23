@@ -29,6 +29,7 @@
 # Below macro will be read by uevent and path will
 # be added to search path for firmware loading
 firmware_directories /vendor/firmware_mnt/image/
+firmware_directories /vendor/firmware/
 
 # the DIAG device node is not world writable/readable.
 /dev/diag                 0660   system     oem_2901
@@ -37,6 +38,17 @@ firmware_directories /vendor/firmware_mnt/image/
 /dev/xlog                 0660   system     audio
 
 /dev/genlock              0666   system     system
+# Wine/Proton ntsync
+/dev/ntsync               0666   root       root
+# ACK 7.3 DRM nodes (mainline msm; mmap/import needs 0666 for composer/minigbm/Turnip)
+/dev/dri/card0            0666   system     graphics
+/dev/dri/renderD128       0666   system     graphics
+/dev/dri/*                0666   system     graphics
+# ACK 7.3 nodes used by M4 Wi-Fi/BT/fastrpc userspace (inert until drivers load)
+/dev/hci0                 0660   bluetooth  bluetooth
+# ACK 7.3: AOSP AIDL bluetooth-service.default opens /dev/rfkill as user bluetooth
+/dev/rfkill               0660   bluetooth  bluetooth
+/dev/fastrpc-sdsp         0660   system     system
 /dev/wlan                 0660   wifi       wifi
 /dev/kgsl                 0666   system     system
 /dev/kgsl-3d0             0666   system     system
@@ -131,7 +143,7 @@ firmware_directories /vendor/firmware_mnt/image/
 /dev/mhi_*_pipe_32        0640   radio      radio
 /dev/at_usb0              0640   radio      radio
 /dev/at_mdm0              0640   radio      radio
-/dev/video*               0660   system     camera
+/dev/video*               0660   media      media
 /dev/cvp*                 0660   system     camera
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera
@@ -341,7 +353,7 @@ firmware_directories /vendor/firmware_mnt/image/
 /dev/block/platform/soc/624000.ufshc/by-name/frp        0600   system     system
 /dev/block/platform/soc/1da4000.ufshc/by-name/frp       0600   system     system
 /dev/block/platform/soc/c0c4000.sdhci/by-name/frp       0600   system     system
-/dev/block/platform/soc/1d84000.ufshc/by-name/frp       0600   system     system
+/dev/block/platform/soc@0/1d84000.ufshc/by-name/frp       0600   system     system
 /dev/block/platform/soc/7c4000.sdhci/by-name/frp        0600   system     system
 /dev/block/platform/soc/4744000.sdhci/by-name/frp       0600   system     system
 /dev/block/platform/soc/4804000.ufshc/by-name/frp       0600   system     system

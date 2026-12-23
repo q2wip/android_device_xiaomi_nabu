@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd ~/crd-a17
+root=$HOME/nabu-ack73/ack73-work/integrated
+exec 9>>"$root/build-logs/graphics.lock"
+flock -n 9
+src=$(mktemp -d "$root/kernel/.s72-iris-XXXXXXXX")
+out=$(mktemp -d /tmp/nabu-s72-XXXXXXXX)
+echo "$out"
+echo "$src"
+export LC_ALL=C PATH="$PWD/prebuilts/clang/host/linux-x86/clang-r596125/bin:$PWD/prebuilts/kernel-build-tools/linux-x86/bin:$PATH"
+obj=$PWD/out/target/product/nabu_ack73/obj/KERNEL_OBJ
+cd "$src"
+cp "$root"/kernel/drivers/media/platform/qcom/iris/{*.c,*.h,Makefile} .
+patch -p6 < /dev/stdin
+make -C "$obj" ARCH=arm64 LLVM=1 M="$src" -j6 modules
+llvm-strip --strip-debug qcom-iris.ko
+modinfo -F vermagic ./qcom-iris.ko
+modinfo -F depends ./qcom-iris.ko
+llvm-readelf -n qcom-iris.ko |grep 'Build ID'
+cp qcom-iris.ko "$out/"
+sha256sum qcom-iris.ko

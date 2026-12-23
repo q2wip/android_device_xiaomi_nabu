@@ -1,0 +1,91 @@
+--- a/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
++++ b/drivers/media/platform/qcom/iris/iris_hfi_gen1_command.c
+@@ -1002,6 +1002,16 @@
+ 		fs.width = inst->fmt_src->fmt.pix_mp.width;
+ 		fs.height = inst->fmt_src->fmt.pix_mp.height;
+ 
++		/* VPU5 stores the padded NV12 geometry in PLANE_ACTUAL_INFO.
++		 * Don't request a scale from padded dimensions to the visible
++		 * frame for an unscaled encode with an origin-aligned crop.
++		 */
++		if (inst->domain == ENCODER && inst->core->iris_platform_data->legacy_vpu5 &&
++		    inst->crop.width == inst->enc_raw_width && inst->crop.height == inst->enc_raw_height) {
++			fs.width = inst->crop.width;
++			fs.height = inst->crop.height;
++		}
++
+ 		ret = hfi_gen1_set_property(inst, ptype, &fs, sizeof(fs));
+ 		if (ret)
+ 			return ret;
+--- a/drivers/media/platform/qcom/iris/iris_vb2.c
++++ b/drivers/media/platform/qcom/iris/iris_vb2.c
+@@ -326,6 +326,31 @@
+ 	return 0;
+ }
+ 
++void iris_vb2_buf_finish(struct vb2_buffer *vb)
++{
++	struct iris_inst *inst = vb2_get_drv_priv(vb->vb2_queue);
++	struct dma_buf *dbuf;
++	int ret;
++
++	if (!inst->core->iris_platform_data->legacy_vpu5 || inst->domain != ENCODER ||
++	    !V4L2_TYPE_IS_CAPTURE(vb->type) || vb->memory != VB2_MEMORY_DMABUF ||
++	    vb->state != VB2_BUF_STATE_DONE || !vb2_get_plane_payload(vb, 0))
++		return;
++
++	/* vb2 skips cache maintenance for imported DMA-BUFs. Make the
++	 * bitstream written by VPU5 visible before Codec2 reads it.
++	 */
++	dbuf = vb->planes[0].dbuf;
++	ret = dma_buf_begin_cpu_access(dbuf, DMA_FROM_DEVICE);
++	if (!ret)
++		ret = dma_buf_end_cpu_access(dbuf, DMA_FROM_DEVICE);
++	if (ret) {
++		dev_err_ratelimited(inst->core->dev, "bitstream sync failed: %d\n", ret);
++		to_vb2_v4l2_buffer(vb)->flags |= V4L2_BUF_FLAG_ERROR;
++		vb2_set_plane_payload(vb, 0, 0);
++	}
++}
++
+ int iris_vb2_buf_out_validate(struct vb2_buffer *vb)
+ {
+ 	struct vb2_v4l2_buffer *v4l2_buf = to_vb2_v4l2_buffer(vb);
+--- a/drivers/media/platform/qcom/iris/iris_vb2.h
++++ b/drivers/media/platform/qcom/iris/iris_vb2.h
+@@ -13,6 +13,7 @@
+ int iris_vb2_start_streaming(struct vb2_queue *q, unsigned int count);
+ void iris_vb2_stop_streaming(struct vb2_queue *q);
+ int iris_vb2_buf_prepare(struct vb2_buffer *vb);
++void iris_vb2_buf_finish(struct vb2_buffer *vb);
+ int iris_vb2_buf_out_validate(struct vb2_buffer *vb);
+ void iris_vb2_buf_queue(struct vb2_buffer *vb2);
+ 
+--- a/drivers/media/platform/qcom/iris/iris_vidc.c
++++ b/drivers/media/platform/qcom/iris/iris_vidc.c
+@@ -712,6 +712,7 @@
+ 	.queue_setup                    = iris_vb2_queue_setup,
+ 	.start_streaming                = iris_vb2_start_streaming,
+ 	.stop_streaming                 = iris_vb2_stop_streaming,
++	.buf_finish                     = iris_vb2_buf_finish,
+ 	.buf_prepare                    = iris_vb2_buf_prepare,
+ 	.buf_out_validate               = iris_vb2_buf_out_validate,
+ 	.buf_queue                      = iris_vb2_buf_queue,
+--- a/drivers/media/platform/qcom/iris/iris_vpu2.c
++++ b/drivers/media/platform/qcom/iris/iris_vpu2.c
+@@ -32,8 +32,13 @@
+ 	vpp_freq += vpp_freq / 20;
+ 	vsp_freq = mbs_per_second * caps->mb_cycles_vsp;
+ 
+-	/* 10 / 7 is overhead factor */
+-	vsp_freq += ((fps * data_size * 8) * 10) / 7;
++	/* On VPU5 the encoder input is raw YUV. VSP processes the
++	 * compressed bitstream, so vote from the configured bitrate.
++	 */
++	if (inst->domain == ENCODER && inst->core->iris_platform_data->legacy_vpu5)
++		vsp_freq += (unsigned long)inst->fw_caps[BITRATE].value * 10 / 7;
++	else
++		vsp_freq += ((fps * data_size * 8) * 10) / 7;
+ 
+ 	return max(vpp_freq, vsp_freq);
+ }

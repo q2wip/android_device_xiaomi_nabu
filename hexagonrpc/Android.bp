@@ -1,0 +1,56 @@
+cc_defaults {
+    name: "hexagonrpc_defaults",
+    vendor: true,
+    cflags: [
+        "-Wno-unused-parameter",
+        "-Wno-error",
+    ],
+    header_libs: [
+        "device_kernel_headers",
+        "hexagonrpc_headers",
+    ],
+}
+
+cc_library_headers {
+    name: "hexagonrpc_headers",
+    vendor: true,
+    export_include_dirs: ["include"],
+}
+
+cc_library_shared {
+    name: "libhexagonrpc",
+    defaults: ["hexagonrpc_defaults"],
+    srcs: [
+        "libhexagonrpc/error.c",
+        "libhexagonrpc/handle.c",
+        "libhexagonrpc/hexagonrpc.c",
+        "libhexagonrpc/interface/remotectl.c",
+        "libhexagonrpc/session.c",
+    ],
+    export_include_dirs: ["include"],
+    local_include_dirs: ["include"],
+}
+
+cc_binary {
+    name: "hexagonrpcd",
+    defaults: ["hexagonrpc_defaults"],
+    srcs: [
+        "hexagonrpcd/apps_mem.c",
+        "hexagonrpcd/apps_std.c",
+        "hexagonrpcd/interface/adsp_default_listener.c",
+        "hexagonrpcd/interface/adsp_listener.c",
+        "hexagonrpcd/interface/apps_mem.c",
+        "hexagonrpcd/interface/apps_std.c",
+        "hexagonrpcd/hexagonfs.c",
+        "hexagonrpcd/hexagonfs_mapped.c",
+        "hexagonrpcd/hexagonfs_plat_subtype_name.c",
+        "hexagonrpcd/hexagonfs_virt_dir.c",
+        "hexagonrpcd/iobuffer.c",
+        "hexagonrpcd/listener.c",
+        "hexagonrpcd/localctl.c",
+        "hexagonrpcd/rpcd.c",
+        "hexagonrpcd/rpcd_builder.c",
+    ],
+    shared_libs: ["libhexagonrpc"],
+    local_include_dirs: ["include", "hexagonrpcd"],
+}

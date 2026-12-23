@@ -8,21 +8,7 @@ on property:vendor.post_boot.parsed=1
     # Set default thermal profile to dynamic
     write /sys/class/thermal/thermal_message/sconfig 10
 
-service vendor.qti.hardware.display.composer /vendor/bin/hw/vendor.qti.hardware.display.composer-service
-    override
-    class hal animation
-    user system
-    group graphics drmrpc
-    capabilities SYS_NICE
-    onrestart restart surfaceflinger
-    socket pps stream 0660 system system
-    task_profiles ProcessCapacityHigh HighPerformance
-
-service vendor.qti.hardware.display.allocator /vendor/bin/hw/vendor.qti.hardware.display.allocator-service
-    override
-    class hal animation
-    user system
-    group graphics drmrpc
-    capabilities SYS_NICE
-    onrestart restart surfaceflinger
-    task_profiles ProcessCapacityHigh HighPerformance
+# ACK 7.3 M4: QTI SDM composer/allocator overrides removed together with the
+# QTI display packages. The mainline drm_hwcomposer HWC3 service and the
+# minigbm AIDL allocator service are started by their own vendor init rc files
+# installed by display/display.mk.

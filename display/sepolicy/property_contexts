@@ -1,0 +1,2 @@
+# Vendor configuration read by external/drm_hwcomposer
+vendor.hwc.drm.   u:object_r:vendor_hwc_drm_prop:s0

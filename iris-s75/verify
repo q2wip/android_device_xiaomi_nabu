@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$HOME/crd-a17"
+p=$PWD/out/target/product/nabu_ack73
+export PATH="$PWD/out/host/linux-x86/bin:$PATH"
+d=$1
+old64=$p/vendor.img
+cd "$d"
+tmp=$(mktemp -d "$PWD/verify-XXXXXXXX")
+echo "$tmp"
+for pair in "vendor70:$old64" "vendor:./vendor.img"; do
+    name=${pair%%:*}
+    img=${pair#*:}
+    fsck.erofs --extract="$tmp/$name" --no-preserve "$img"
+    avbtool info_image --image "$img" | grep -E 'Image size|Partition Name|Algorithm|Flags|Partition Size|Tree Size'
+done
+cd "$tmp"
+python3 - <<'PY'
+import hashlib, os, pathlib
+def index(root):
+    paths = {}
+    for f in pathlib.Path(root).rglob('*'):
+        key = str(f.relative_to(root))
+        paths[key] = ('link', os.readlink(f)) if f.is_symlink() else 'dir' if f.is_dir() else hashlib.sha256(f.read_bytes()).hexdigest()
+    return paths
+a, b = index('vendor70'), index('vendor')
+print('Paths', len(a), len(b))
+for f in sorted(a.keys() | b.keys()):
+    if a.get(f) != b.get(f):
+        print('DIFF', f)
+assert a['apex/com.android.hardware.drm.clearkey.apex'] == b['apex/com.android.hardware.drm.clearkey.apex']
+delta={f for f in a.keys()|b.keys() if a.get(f)!=b.get(f)}
+expected={'etc/media_codecs_c2.xml','lib64/libv4l2_codec2_common.so','build.prop','lib/modules/qcom-iris.ko','lib64/libv4l2_codec2_components.so','lib64/libv4l2_codec2_v4l2.so'}
+assert delta==expected,delta
+assert pathlib.Path('vendor70/build.prop').read_bytes().replace(b'c2-poolmask=0xf50000',b'c2-poolmask=0xf70000')==pathlib.Path('vendor/build.prop').read_bytes()
+for f in sorted(expected):
+    assert b[f]==hashlib.sha256((pathlib.Path('../vendor')/f).read_bytes()).hexdigest()
+    print(b[f],f)
+PY
+if grep -riE 's69-tee|nabu-verify-data|nabu-s69' vendor/etc/init vendor/bin vendor/etc/vintf 2>/dev/null | grep -v '^Binary'; then
+    echo 'FAIL: test-only s69 data-root gate remains'
+    exit 1
+fi
+! grep -rE 'mount none /data/\.s69-tee|exec_start nabu-verify-data|service nabu-verify-data' vendor/etc/init
+grep -A5 'mount_all .*--late' vendor/etc/init/hw/init.target.rc
+grep -A6 'on post-fs' vendor/etc/init/hw/init.nabu-ack73.rc | head -10
+grep -Eq '4.1::IKeymasterDevice/default' vendor/etc/vintf/manifest.xml
+grep -Eq '1.0::IGatekeeper/default' vendor/etc/vintf/manifest.xml
+! find vendor/apex | grep -E 'keymint|gatekeeper' || exit 1
+apex=$p/obj/PACKAGING/check_vintf_all_intermediates/apex
+checkvintf --check-compat --dirmap /system:"$p/system" --dirmap /vendor:"$tmp/vendor" --dirmap /odm:"$p/odm" --dirmap /product:"$p/product" --dirmap /system_ext:"$p/system_ext" --dirmap /apex:"$apex" --property ro.product.first_api_level=30 > check.log 2>&1 || { tail -25 check.log; exit 1; }
+tail -4 check.log
+test -x vendor/bin/nabu-tee
+cmp vendor/etc/nabu/nabu_rpmb.ko /home/q3in/nabu-ack73/ack73-work/integrated/build-logs/s69-e36PEQPI/nabu_rpmb.ko
+sha256sum vendor/bin/nabu-tee vendor/etc/nabu/nabu_rpmb.ko
+echo S75_VERIFY_OK

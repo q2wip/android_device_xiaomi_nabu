@@ -13,11 +13,14 @@ ro.custom.blur.enable=true
 camera.disable_zsl_mode=true
 vendor.camera.aux.packagelist=org.codeaurora.snapcam,com.android.camera,org.lineageos.aperture,org.lineageos.aperture.dev
 
+# ACK 7.3 M3: adb-only AOSP configfs gadget on mainline DWC3 UDC (remove for MTP later)
+persist.sys.usb.config=adb
+
 # Charger
 ro.charger.disable_init_blank=true
 
 # Display
-debug.gralloc.gfx_ubwc_disable=0
+debug.gralloc.gfx_ubwc_disable=1
 debug.sf.enable_hwc_vds=1
 persist.vendor.color.matrix=2
 ro.sf.blurs_are_expensive=1

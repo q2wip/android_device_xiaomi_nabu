@@ -26,7 +26,8 @@
 #
 
 on init
-    write /sys/class/backlight/panel0-backlight/brightness 200
+    # ACK 7.3: ktz8866.c registers the backlight device as ktz8866-backlight.
+    write /sys/class/backlight/ktz8866-backlight/brightness 200
     setprop sys.usb.configfs 1
 
 on property:ro.boot.usbcontroller=*
@@ -34,5 +35,8 @@ on property:ro.boot.usbcontroller=*
     # write /sys/class/udc/${ro.boot.usbcontroller}/device/../mode peripheral
 
 on fs
-    wait /dev/block/platform/soc/${ro.boot.bootdevice}
-    symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
+    # ACK 7.3: UFS lives under soc@0/1d84000.ufshc; by-name is direct.
+    wait /dev/block/by-name/misc 10
+    symlink /dev/block /dev/block/bootdevice
+    # Legacy 4.14 UFS platform path alias for QTI boot/health HALs.
+    symlink /dev/block/platform/soc@0 /dev/block/platform/soc

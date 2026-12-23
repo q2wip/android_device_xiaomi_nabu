@@ -32,7 +32,7 @@ TARGET_EXCLUDES_AUDIOFX := true
 endif
 
 # Symlinks
-$(call inherit-product, device/xiaomi/nabu/symlink/targets.mk)
+$(call inherit-product, device/xiaomi/nabu_ack73/symlink/targets.mk)
 
 # Shipping API level
 PRODUCT_SHIPPING_API_LEVEL := 30
@@ -84,7 +84,6 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.vulkan.version-1_1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version-1_1.xml \
     frameworks/native/data/etc/android.software.vulkan.deqp.level-2020-03-01.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.vulkan.deqp.level.xml \
     frameworks/native/data/etc/android.hardware.wifi.rtt.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.rtt.xml \
-    frameworks/native/data/etc/android.hardware.wifi.aware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.aware.xml \
     frameworks/native/data/etc/android.hardware.wifi.direct.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.direct.xml \
     frameworks/native/data/etc/android.hardware.wifi.passpoint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.passpoint.xml \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml \
@@ -186,9 +185,16 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml
 
 # Bluetooth
+# ACK 7.3: AOSP AIDL HCI HAL (android.hardware.bluetooth.IBluetoothHci/default).
+# It attaches to the kernel hci_uart serdev hci0 through HCI_CHANNEL_USER and
+# /dev/rfkill; the stock QTI HIDL HAL (vendor.bluetooth-1-0-qti) expects 4.14
+# /dev/ttyHS0 + /dev/btpower and remains disabled in init.nabu-ack73.rc.
+# android.hardware.bluetooth.audio-impl is packaged in com.android.hardware.audio
+# APEX (including its VINTF fragment); do not also install the standalone vendor
+# copy or checkvintf fails with duplicate IBluetoothAudioProviderFactory/default.
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
-    android.hardware.bluetooth.audio-impl \
+    android.hardware.bluetooth-service.default \
     android.hardware.bluetooth@1.0.vendor \
     vendor.qti.hardware.bluetooth_audio@2.0.vendor \
     vendor.qti.hardware.btconfigstore@1.0.vendor \
@@ -196,7 +202,8 @@ PRODUCT_PACKAGES += \
 
 # Camera
 PRODUCT_PACKAGES += \
-    android.hardware.camera.provider-service.lineage
+    android.hardware.camera.provider-service.lineage \
+    camera.nabu
 
 PRODUCT_PACKAGES += \
     libcamera2ndk_vendor \
@@ -227,17 +234,15 @@ DEX_PREOPT_DEFAULT := generate-vdex-and-image
 WITH_DEXPREOPT_DEBUG_INFO := false
 
 # Display
-PRODUCT_PACKAGES += \
-    android.hardware.graphics.composer@2.4-service \
-    hwcomposer.qcom
+# ACK 7.3: mainline drm_hwcomposer (AIDL composer3 V5) + minigbm AIDL
+# allocator/V5 mapper. The QTI SDM composer, QTI mapper/gralloc, QTI allocator
+# and QTI memtrack packages are removed because they require downstream SDE
+# DRM, KGSL and ION which are not present in Linux 7.3.
+$(call inherit-product, device/xiaomi/nabu_ack73/display/display.mk)
 
-PRODUCT_PACKAGES += \
-    android.hardware.graphics.mapper@3.0-impl-qti-display \
-    android.hardware.graphics.mapper@4.0-impl-qti-display \
-    gralloc.qcom \
-    vendor.qti.hardware.display.allocator-service \
-    vendor.qti.hardware.memtrack-service
-
+# QTI display support libraries retained for remaining prebuilt consumers
+# (libvulkan is the generic Vulkan loader). They install no services or VINTF
+# fragments now that hwcomposer.qcom/gralloc.qcom are no longer built.
 PRODUCT_PACKAGES += \
     libdisplayconfig.qti \
     libdisplayconfig.system.qti \
@@ -337,11 +342,21 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.capabilityconfigstore@1.0.vendor \
     libcodec2_vndk.vendor
 
+# Media: SM8150 Iris VPU5 hardware codecs via external/v4l2_codec2
+# (H.264/HEVC/VP9 decoders + H.264 encoder; software Codec2 stays as fallback).
+PRODUCT_SOONG_NAMESPACES += \
+    external/v4l2_codec2
+
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2-service-v4l2 \
+    libc2plugin_store
+
 # Media Configs
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \
     $(LOCAL_PATH)/configs/media/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml \
     $(LOCAL_PATH)/configs/media/media_codecs_performance_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance_c2.xml \
+    $(LOCAL_PATH)/configs/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy \
     $(LOCAL_PATH)/configs/media/media_profiles.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_profiles_V1_0.xml
 
 # Net
@@ -439,6 +454,8 @@ PRODUCT_PACKAGES += \
 
 # Sensors
 PRODUCT_PACKAGES += \
+    android.hardware.sensors-service.nabu \
+    ssc_probe \
     android.hardware.sensors@1.0-impl-xiaomi \
     android.hardware.sensors@1.0-service \
     android.frameworks.sensorservice@1.0.vendor
@@ -453,11 +470,11 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Thermal
 PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.qti
+    android.hardware.thermal-service.nabu
 
 # USB
 PRODUCT_PACKAGES += \
-    android.hardware.usb@1.3-service.dual_role_usb
+    android.hardware.usb@1.3-service.nabu
 
 # Vendor service manager
 PRODUCT_PACKAGES += \
@@ -481,5 +498,153 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \
     $(LOCAL_PATH)/wifi/WCNSS_qcom_cfg.ini:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/WCNSS_qcom_cfg.ini
 
+# ACK 7.3 M3 modules/init skeleton
+PRODUCT_PACKAGES += \
+    com.android.hardware.audio
+# AIDL audio effect HAL looks for audio_effects_config.xml in the APEX or
+# vendor/etc; install the AOSP default AIDL effects config.
+$(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
+
+PRODUCT_PACKAGES += \
+    init.insmod.sh \
+    init.insmod.watch.sh \
+    init.insmod.qcom.cfg \
+    init.insmod.touch.cfg \
+    init.nabu-ack73.rc \
+    init.nabu.remoteproc.sh \
+    init.nabu.dsp-boot.sh \
+    init.nabu.debug.sh \
+    nabu-rtc-set \
+    hexagonrpcd \
+    rmtfs \
+    tqftpserv
+
 # Inherit the proprietary files
-$(call inherit-product, vendor/xiaomi/nabu/nabu-vendor.mk)
+# ACK 7.3 variant: filtered copy of vendor/xiaomi/nabu/nabu-vendor.mk
+# (drops 22 stock 32-bit-only QTI audio/C2 modules, see file header).
+$(call inherit-product, device/xiaomi/nabu_ack73/nabu-vendor-ack73.mk)
+
+# Split GPU and display during ACK bring-up.
+PRODUCT_COPY_FILES += device/xiaomi/nabu_ack73/modules/modules.options:$(TARGET_COPY_OUT_VENDOR)/lib/modules/modules.options
+
+# NT36523 touch firmware (default fw01 / panel CSOT; 196608 bytes)
+PRODUCT_COPY_FILES += \
+    device/xiaomi/nabu_ack73/prebuilt/novatek_nt36523_fw.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/novatek/novatek_nt36523_fw.bin
+
+# Mainline 7.3 firmware: DSP/modem (SLPI/ADSP/CDSP/MPSS), WCN3990 Wi-Fi
+# (ath10k) and WCN3991 Bluetooth (qca), plus wireless-regdb.
+# Sources and SHA-256: prebuilt/firmware/README.md, prebuilt/firmware/SHA256SUMS.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b05:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b05 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b06:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b06 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b07:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b07 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b08:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b08 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b09:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b09 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b10:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b10 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b11:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b11 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b12:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b12 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.b13:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.b13 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adsp.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adsp.mdt \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adspr.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adspr.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/adspua.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/adspua.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/bdwlan.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/bdwlan.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b05:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b05 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b06:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b06 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b08:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b08 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b10:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.b10 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdsp.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdsp.mdt \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/cdspr.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/cdspr.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b05:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b05 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b06:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b06 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b07:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b07 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b08:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b08 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b09:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b09 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b10:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b10 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b12:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b12 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b13:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b13 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b14:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b14 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b16:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b16 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b17:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b17 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b18:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b18 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b19:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b19 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b20:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b20 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b21:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b21 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.b22:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.b22 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.mdt \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modemr.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modemr.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modemuw.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modemuw.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b05:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b05 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b06:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b06 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b07:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b07 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b08:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b08 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b09:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b09 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b10:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b10 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b11:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b11 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b12:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b12 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b13:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b13 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b14:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b14 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b15:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b15 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b16:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b16 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b17:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b17 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b18:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b18 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b19:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b19 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b20:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b20 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.mdt \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpir.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpir.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpius.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpius.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/venus.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/venus.mdt \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/wlanmdsp.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/wlanmdsp.mbn \
+    $(LOCAL_PATH)/prebuilt/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/ath10k/WCN3990/hw1.0/board-2.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/board-2.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/qca/crbtfw32.tlv:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crbtfw32.tlv \
+    $(LOCAL_PATH)/prebuilt/firmware/qca/crnv32.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/qca/crnv32u.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32u.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/regulatory.db:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db \
+    $(LOCAL_PATH)/prebuilt/firmware/regulatory.db.p7s:$(TARGET_COPY_OUT_VENDOR)/firmware/regulatory.db.p7s
+
+# CS35L41 speaker protection DSP firmware for the mainline wm_adsp loader.
+# wm_adsp lowercases the amp sound-name-prefix into the firmware filename.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-br.wmfw:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-br.wmfw \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-br.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-br.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-tr.wmfw:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-tr.wmfw \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-tr.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-tr.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-bl.wmfw:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-bl.wmfw \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-bl.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-bl.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.wmfw:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.wmfw \
+    $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.bin
+
+
+include device/xiaomi/nabu_ack73/debug/debug.mk
+
+# GPU stack: Mesa Freedreno EGL/GLES + Turnip Vulkan (mainline msm/A640).
+$(call inherit-product, device/xiaomi/nabu_ack73/gpu/gpu.mk)
+
+# Hardware TEE vendor. Requires matching QSEECOM boot.
+PRODUCT_PACKAGES += nabu-tee
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/tee/nabu_rpmb.ko:$(TARGET_COPY_OUT_VENDOR)/etc/nabu/nabu_rpmb.ko

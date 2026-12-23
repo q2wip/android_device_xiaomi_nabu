@@ -1,0 +1,96 @@
+--- a/device/xiaomi/nabu_ack73/BoardConfig.mk
++++ b/device/xiaomi/nabu_ack73/BoardConfig.mk
+@@ -275,5 +275,8 @@
+ WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
+ WPA_SUPPLICANT_VERSION := VER_0_8_X
+ 
++# GPU/DRM firmware path and Mesa Freedreno/Turnip build configuration.
++include device/xiaomi/nabu_ack73/gpu/BoardConfigGpu.mk
++
+ # Inherit the proprietary files
+ include vendor/xiaomi/nabu/BoardConfigVendor.mk
+--- a/device/xiaomi/nabu_ack73/device.mk
++++ b/device/xiaomi/nabu_ack73/device.mk
+@@ -499,3 +499,6 @@
+ 
+ 
+ include device/xiaomi/nabu_ack73/debug/debug.mk
++
++# GPU stack: Mesa Freedreno EGL/GLES + Turnip Vulkan (mainline msm/A640).
++$(call inherit-product, device/xiaomi/nabu_ack73/gpu/gpu.mk)
+--- a/device/xiaomi/nabu_ack73/vendor.prop
++++ b/device/xiaomi/nabu_ack73/vendor.prop
+@@ -239,11 +239,11 @@
+ debug.sf.predict_hwc_composition_strategy=0
+ debug.sf.enable_egl_image_tracker=0
+ debug.sf.treat_170m_as_sRGB=1
+-ro.hardware.egl=adreno
+-ro.hardware.vulkan=adreno
++ro.hardware.egl=mesa
++ro.hardware.vulkan=freedreno
+ ro.opengles.version=196610
+ vendor.display.disable_metadata_dynamic_fps=1
+-vendor.gralloc.disable_ubwc=0
++vendor.gralloc.disable_ubwc=1
+ 
+ # HWUI
+ debug.hwui.use_hint_manager=true
+--- a/device/xiaomi/nabu_ack73/system.prop
++++ b/device/xiaomi/nabu_ack73/system.prop
+@@ -20,7 +20,7 @@
+ ro.charger.disable_init_blank=true
+ 
+ # Display
+-debug.gralloc.gfx_ubwc_disable=0
++debug.gralloc.gfx_ubwc_disable=1
+ debug.sf.enable_hwc_vds=1
+ persist.vendor.color.matrix=2
+ ro.sf.blurs_are_expensive=1
+--- a/device/xiaomi/nabu_ack73/nabu-vendor-ack73.mk
++++ b/device/xiaomi/nabu_ack73/nabu-vendor-ack73.mk
+@@ -253,25 +253,11 @@
+ PRODUCT_PACKAGES += \
+     vendor.xiaomi.hardware.displayfeature@1.0-system \
+     btaudio_offload_if \
+-    eglSubDriverAndroid \
+-    libEGL_adreno \
+-    libGLESv1_CM_adreno \
+-    libGLESv2_adreno \
+-    libq3dtools_adreno \
+-    libq3dtools_esx \
+     vendor.qti.hardware.bluetooth_audio@2.0-impl \
+     vendor.qti.hardware.capabilityconfigstore@1.0-impl \
+-    vulkan.adreno \
+-    libC2D2 \
+-    libCB \
+-    libOpenCL \
+-    libVkLayer_q3dtools \
+-    libadreno_app_profiles \
+-    libadreno_utils \
+     libadsp_default_listener \
+     libadsprpc \
+     libbluetooth_audio_session_qti \
+-    libc2d30_bltlib \
+     libcapiv2svacnn \
+     libcapiv2vop \
+     libcdsp_default_listener \
+@@ -280,9 +266,6 @@
+     libfastcvdsp_stub \
+     libfastcvopt \
+     libgpudataproducer \
+-    libgsl \
+-    libllvm-glnext \
+-    libllvm-qcom \
+     libmdsprpc \
+     libqcodec2 \
+     libscveCommon \
+--- a/device/xiaomi/nabu_ack73/configs/public.libraries.txt
++++ b/device/xiaomi/nabu_ack73/configs/public.libraries.txt
+@@ -3,7 +3,6 @@
+ libsdsprpc.so
+ libfastcvopt.so
+ liblistensoundmodel2.so
+-libOpenCL.so
+ libnpu.so
+ libmpbase.so 64
+ libmialgoengine.so 64

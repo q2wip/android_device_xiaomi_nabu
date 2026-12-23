@@ -1,0 +1,46 @@
+# ACK 7.3 module loader domain for /vendor/bin/init.insmod.sh (adapted from MTK
+# init_insmod_sh.te, narrowed to /vendor/lib/modules since nabu has no vendor_dlkm).
+
+type init_insmod_sh, domain;
+type init_insmod_sh_exec, exec_type, vendor_file_type, file_type;
+
+init_daemon_domain(init_insmod_sh)
+
+# Shebang interpreter and toolbox/toybox commands (cat/insmod/modprobe/setprop).
+allow init_insmod_sh vendor_shell_exec:file rx_file_perms;
+allow init_insmod_sh vendor_toolbox_exec:file rx_file_perms;
+allow init_insmod_sh toolbox_exec:file rx_file_perms;
+allow init_insmod_sh self:capability { sys_module sys_nice };
+allow init_insmod_sh self:global_capability_class_set sys_module;
+allow init_insmod_sh kernel:key search;
+allow init_insmod_sh kernel:process setsched;
+allow init_insmod_sh proc_modules:file r_file_perms;
+allow init_insmod_sh proc_cmdline:file r_file_perms;
+allow init_insmod_sh vendor_file:system module_load;
+allow init_insmod_sh vendor_file:dir r_dir_perms;
+allow init_insmod_sh vendor_file:file r_file_perms;
+
+# /vendor/etc/init.insmod.*.cfg is labeled vendor_configs_file, not vendor_file.
+allow init_insmod_sh vendor_configs_file:dir r_dir_perms;
+allow init_insmod_sh vendor_configs_file:file r_file_perms;
+
+# /vendor/bin/init.insmod.sh and init.insmod.watch.sh state/log properties
+set_prop(init_insmod_sh, vendor_all_modules_ready_prop)
+set_prop(init_insmod_sh, vendor_all_modules_status_prop)
+set_prop(init_insmod_sh, vendor_nabu_touch_modules_prop)
+set_prop(init, vendor_all_modules_ready_prop)
+set_prop(init, vendor_all_modules_status_prop)
+set_prop(init, vendor_nabu_touch_modules_prop)
+# Loader/watchdog read current state to enforce timeout precedence.
+get_prop(init_insmod_sh, vendor_all_modules_ready_prop)
+get_prop(init_insmod_sh, vendor_all_modules_status_prop)
+get_prop(init_insmod_sh, vendor_nabu_touch_modules_prop)
+get_prop(init, vendor_all_modules_ready_prop)
+get_prop(init, vendor_all_modules_status_prop)
+# Init wait_for_prop / adb shell diagnostics must be able to read state.
+get_prop(shell, vendor_all_modules_ready_prop)
+get_prop(shell, vendor_all_modules_status_prop)
+get_prop(shell, vendor_nabu_touch_modules_prop)
+
+# stdio_to_kmsg connects service stdout/stderr to /dev/kmsg_debug.
+allow init_insmod_sh kmsg_debug_device:chr_file w_file_perms;
