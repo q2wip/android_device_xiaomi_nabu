@@ -86,6 +86,13 @@ ScopedAStatus BadHandle() {
 Sensors::Sensors() = default;
 
 Sensors::~Sensors() {
+    stop_recovery_.store(true);
+    {
+        std::lock_guard<std::mutex> lock(recovery_mutex_);
+        recovery_pending_ = true;
+    }
+    recovery_cv_.notify_all();
+    if (recovery_thread_.joinable()) recovery_thread_.join();
     client_.Stop();
     dispatcher_.Shutdown();
 }
@@ -211,9 +218,118 @@ void Sensors::Initialize() {
 
     LogDiscoveryMilestone("SSC discovery complete: " + std::to_string(sensors_.size()) +
                           " sensor(s) in " + std::to_string(elapsed_ms) + "ms");
+    ssc_available_.store(true);
+    client_.SetServiceEventCallback(
+            [this](ssc::SscClient::ServiceEvent event) { OnServiceEvent(event); });
     if (!client_.Start([this](const ssc::SscUid& uid, uint32_t msg_id, const uint8_t* payload,
                               size_t len) { OnReport(uid, msg_id, payload, len); })) {
         LogDiscoveryError("failed to start SSC report dispatch thread");
+    }
+    recovery_thread_ = std::thread(&Sensors::RecoveryLoop, this);
+}
+
+void Sensors::OnServiceEvent(ssc::SscClient::ServiceEvent event) {
+    if (event == ssc::SscClient::ServiceEvent::kDown) {
+        ssc_available_.store(false);
+        LogDiscoveryError("SSC service went down; scheduling sensor rediscovery");
+    } else {
+        LogDiscoveryMilestone("SSC service came back up; scheduling sensor rediscovery");
+    }
+    // Never call client_.Stop() here: this callback runs on rx_thread_.
+    {
+        std::lock_guard<std::mutex> lock(recovery_mutex_);
+        recovery_pending_ = true;
+    }
+    recovery_cv_.notify_all();
+}
+
+bool Sensors::RediscoverAndRestore() {
+    // Stop rx_thread_ and reset the QRTR socket before running synchronous
+    // discovery queries so rx_thread_ cannot steal SUID response packets.
+    ssc_available_.store(false);
+    client_.Stop();
+
+    if (!client_.Open()) return false;
+    if (!client_.LookupService(kDiscoveryLookupAttemptMs)) return false;
+
+    std::vector<ssc::SscUid> registry_uids;
+    bool responded = false;
+    client_.QuerySuid("registry", kRegistryQueryTimeoutMs, &registry_uids, &responded);
+    if (!responded) return false;
+
+    std::vector<std::pair<SscSensor*, ssc::SscUid>> updates;
+    size_t sensor_count = 0;
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        sensor_count = sensors_.size();
+    }
+    const auto& kinds = AllSscKinds();
+    for (const auto& spec : kinds) {
+        std::vector<ssc::SscUid> uids;
+        const bool kind_ok = client_.QuerySuid(spec.data_type, kKindQueryTimeoutMs, &uids,
+                                               &responded);
+        if (!kind_ok || !responded || uids.empty()) continue;
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        for (auto& sensor : sensors_) {
+            if (sensor->info().type != spec.android_type) continue;
+            updates.emplace_back(sensor.get(), uids[0]);
+        }
+    }
+    if (updates.empty()) return false;
+    if (updates.size() < sensor_count) {
+        LOG(WARNING) << "SSC rediscovery incomplete: restored " << updates.size() << "/"
+                     << sensor_count << " sensor(s), retrying";
+        return false;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        by_uid_.clear();
+        for (const auto& entry : updates) {
+            entry.first->SetUid(entry.second);
+            by_uid_[entry.second] = entry.first;
+        }
+    }
+
+    if (!client_.Start([this](const ssc::SscUid& uid, uint32_t msg_id, const uint8_t* payload,
+                              size_t len) { OnReport(uid, msg_id, payload, len); })) {
+        LogDiscoveryError("failed to restart SSC report dispatch thread");
+        return false;
+    }
+
+    ssc_available_.store(true);
+    for (const auto& entry : updates) {
+        SscSensor* sensor = entry.first;
+        if (!sensor->active()) continue;
+        const bool ok = sensor->continuous()
+                                ? client_.EnableContinuous(entry.second, sensor->sample_rate())
+                                : client_.EnableOnChange(entry.second);
+        if (!ok) {
+            LOG(WARNING) << "failed to re-enable SSC sensor handle "
+                         << sensor->info().sensorHandle;
+        }
+    }
+    LogDiscoveryMilestone("SSC rediscovery restored " + std::to_string(updates.size()) +
+                          " sensor(s)");
+    return true;
+}
+
+void Sensors::RecoveryLoop() {
+    while (!stop_recovery_.load()) {
+        {
+            std::unique_lock<std::mutex> lock(recovery_mutex_);
+            recovery_cv_.wait(lock, [this]() {
+                return stop_recovery_.load() || recovery_pending_;
+            });
+            if (stop_recovery_.load()) break;
+            recovery_pending_ = false;
+        }
+        while (!stop_recovery_.load()) {
+            if (RediscoverAndRestore()) break;
+            std::unique_lock<std::mutex> lock(recovery_mutex_);
+            recovery_cv_.wait_for(lock, std::chrono::milliseconds(kDiscoveryRetryIntervalMs),
+                                  [this]() { return stop_recovery_.load(); });
+        }
     }
 }
 
@@ -224,9 +340,14 @@ SscSensor* Sensors::FindSensorByHandle(int32_t handle) {
 
 void Sensors::OnReport(const ssc::SscUid& uid, uint32_t msg_id, const uint8_t* payload,
                        size_t len) {
-    auto it = by_uid_.find(uid);
-    if (it == by_uid_.end()) return;
-    it->second->OnReport(msg_id, payload, len);
+    SscSensor* sensor = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        auto it = by_uid_.find(uid);
+        if (it == by_uid_.end()) return;
+        sensor = it->second;
+    }
+    sensor->OnReport(msg_id, payload, len);
 }
 
 ScopedAStatus Sensors::activate(int32_t in_sensorHandle, bool in_enabled) {
@@ -236,9 +357,18 @@ ScopedAStatus Sensors::activate(int32_t in_sensorHandle, bool in_enabled) {
 
     if (in_enabled) {
         sensor->SetActive(true);
+        if (!ssc_available_.load()) {
+            LOG(WARNING) << "SSC unavailable; deferring enable for handle " << in_sensorHandle;
+            return ScopedAStatus::ok();
+        }
+        ssc::SscUid uid;
+        {
+            std::lock_guard<std::mutex> lock(state_mutex_);
+            uid = sensor->uid();
+        }
         const bool ok = sensor->continuous()
-                                ? client_.EnableContinuous(sensor->uid(), sensor->sample_rate())
-                                : client_.EnableOnChange(sensor->uid());
+                                ? client_.EnableContinuous(uid, sensor->sample_rate())
+                                : client_.EnableOnChange(uid);
         if (!ok) {
             sensor->SetActive(false);
             LOG(ERROR) << "failed to enable SSC sensor handle " << in_sensorHandle;
@@ -248,7 +378,12 @@ ScopedAStatus Sensors::activate(int32_t in_sensorHandle, bool in_enabled) {
                   << sensor->info().name << ")";
     } else {
         sensor->SetActive(false);
-        if (!client_.Disable(sensor->uid())) {
+        ssc::SscUid uid;
+        {
+            std::lock_guard<std::mutex> lock(state_mutex_);
+            uid = sensor->uid();
+        }
+        if (ssc_available_.load() && !client_.Disable(uid)) {
             LOG(WARNING) << "failed to send disable for SSC sensor handle " << in_sensorHandle;
         }
         LOG(INFO) << "deactivated SSC sensor handle " << in_sensorHandle;

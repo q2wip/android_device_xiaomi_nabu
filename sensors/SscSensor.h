@@ -60,6 +60,7 @@ class SscSensor {
 
     const SensorInfo& info() const { return info_; }
     const ssc::SscUid& uid() const { return uid_; }
+    void SetUid(const ssc::SscUid& uid) { uid_ = uid; }
     bool continuous() const { return continuous_; }
     float sample_rate() const { return sample_rate_; }
     bool active() const { return active_.load(); }

@@ -20,8 +20,14 @@ namespace nabu::ssc {
 
 class SscClient {
   public:
+    enum class ServiceEvent {
+        kDown,
+        kUp,
+    };
+
     using ReportCallback = std::function<void(const SscUid& uid, uint32_t msg_id,
                                               const uint8_t* payload, size_t len)>;
+    using ServiceEventCallback = std::function<void(ServiceEvent event)>;
 
     SscClient() = default;
     ~SscClient();
@@ -31,6 +37,8 @@ class SscClient {
 
     bool Open();
     bool LookupService(int timeout_ms);
+    void InvalidateService();
+    void SetServiceEventCallback(ServiceEventCallback callback);
     bool QuerySuid(const std::string& data_type, int timeout_ms, std::vector<SscUid>* uids,
                    bool* responded);
     bool QueryAttributes(const SscUid& uid, int timeout_ms, SscAttrResponse* attrs);
@@ -40,9 +48,9 @@ class SscClient {
     bool Start(ReportCallback callback);
     void Stop();
 
-    bool service_ready() const { return fd_ >= 0 && service_port_ != 0; }
-    uint32_t service_node() const { return service_node_; }
-    uint32_t service_port() const { return service_port_; }
+    bool service_ready() const { return fd_.load() >= 0 && service_port_.load() != 0; }
+    uint32_t service_node() const { return service_node_.load(); }
+    uint32_t service_port() const { return service_port_.load(); }
 
   private:
     bool LookupOnce(int timeout_ms);
@@ -53,15 +61,17 @@ class SscClient {
                          SscClientResponse* out);
     void RxLoop();
 
-    int fd_ = -1;
+    std::atomic<int> fd_{-1};
     uint32_t local_node_ = 1;
-    uint32_t service_node_ = 0;
-    uint32_t service_port_ = 0;
+    std::atomic<uint32_t> service_node_{0};
+    std::atomic<uint32_t> service_port_{0};
     uint16_t next_txn_id_ = 1;
     std::mutex tx_mutex_;
+    std::mutex event_cb_mutex_;
     std::thread rx_thread_;
     std::atomic<bool> rx_running_{false};
     ReportCallback report_callback_;
+    ServiceEventCallback service_event_callback_;
 };
 
 }  // namespace nabu::ssc

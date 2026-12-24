@@ -7,10 +7,13 @@
 
 #include <aidl/android/hardware/sensors/BnSensors.h>
 
+#include <atomic>
+#include <condition_variable>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "EventDispatcher.h"
@@ -59,13 +62,23 @@ class Sensors : public ::aidl::android::hardware::sensors::BnSensors {
   private:
     SscSensor* FindSensorByHandle(int32_t handle);
     void OnReport(const ssc::SscUid& uid, uint32_t msg_id, const uint8_t* payload, size_t len);
+    void OnServiceEvent(ssc::SscClient::ServiceEvent event);
+    void RecoveryLoop();
+    bool RediscoverAndRestore();
 
     ssc::SscClient client_;
     EventDispatcher dispatcher_;
     std::vector<std::unique_ptr<SscSensor>> sensors_;
     std::map<int32_t, SscSensor*> by_handle_;
     std::map<ssc::SscUid, SscSensor*> by_uid_;
+    std::mutex state_mutex_;
     std::mutex initialize_mutex_;
+    std::mutex recovery_mutex_;
+    std::condition_variable recovery_cv_;
+    std::thread recovery_thread_;
+    std::atomic<bool> stop_recovery_{false};
+    bool recovery_pending_ = false;
+    std::atomic<bool> ssc_available_{false};
     std::shared_ptr<::aidl::android::hardware::sensors::ISensorsCallback> callback_;
 };
 

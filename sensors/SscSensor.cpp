@@ -174,8 +174,7 @@ SscSensor::SscSensor(const SscKindSpec& spec, int32_t handle, const ssc::SscUid&
     if (const auto* attr = FindAttr(attrs, ssc::kAttrSampleRate)) {
         for (float rate : attr->floats) {
             if (rate > 0.0f) {
-                sample_rate = rate;
-                break;
+                sample_rate = std::max(sample_rate, std::min(rate, 200.0f));
             }
         }
     }
@@ -319,14 +318,21 @@ void SscSensor::OnReport(uint32_t msg_id, const uint8_t* payload, size_t len) {
             const float y = rotation[1];
             const float z = rotation[2];
             const float w = rotation[3];
-            const float r1 = 2.0f * x * y - 2.0f * z * w;
-            const float r4 = 1.0f - 2.0f * x * x - 2.0f * z * z;
+            // Convert unit quaternion (x, y, z, w) to Android SensorManager.getOrientation
+            // angles in degrees: azimuth [0, 360), pitch [-90, 90], roll [-180, 180].
+            const float r1 = 2.0f * (x * y - w * z);
+            const float r4 = 1.0f - 2.0f * (x * x + z * z);
+            const float r6 = 2.0f * (x * z - w * y);
+            const float r7 = std::max(-1.0f, std::min(1.0f, 2.0f * (y * z + w * x)));
+            const float r8 = 1.0f - 2.0f * (x * x + y * y);
             float azimuth = std::atan2(r1, r4) * 180.0f / kPi;
             if (azimuth < 0.0f) azimuth += 360.0f;
+            const float pitch = std::asin(-r7) * 180.0f / kPi;
+            const float roll = std::atan2(-r6, r8) * 180.0f / kPi;
             sample.vec3 = true;
             sample.x = azimuth;
-            sample.y = 0.0f;
-            sample.z = 0.0f;
+            sample.y = pitch;
+            sample.z = roll;
             sample.accuracy = 3;
             break;
         }

@@ -323,6 +323,13 @@ camera_metadata_t* BuildStaticMetadata(const CameraConfig& cfg) {
     for (const auto& entry : kStreamFormats) {
         add_duration_entry(entry.format, entry.width, entry.height);
     }
+    // Advertise 1080p only when the active sensor mode can downscale without
+    // upsampling (rear 2080x1170 qualifies; front 1640x1232 does not).
+    if (cfg.source_width >= 1920 && cfg.source_height >= 1080) {
+        add_duration_entry(HAL_PIXEL_FORMAT_YCbCr_420_888, 1920, 1080);
+        add_duration_entry(HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED, 1920, 1080);
+        add_duration_entry(HAL_PIXEL_FORMAT_BLOB, 1920, 1080);
+    }
     // Native still sizes are deliberately added as BLOB-only entries.
     add_duration_entry(HAL_PIXEL_FORMAT_BLOB, cfg.source_width, cfg.source_height);
     ok &= m.Add(ANDROID_SCALER_AVAILABLE_STREAM_CONFIGURATIONS,
@@ -524,7 +531,7 @@ int SetLinkEnabled(int media_fd, const MediaEntity& source, uint32_t source_pad,
     query.entity = source.id;
     query.pads = pads.data();
     query.links = links.data();
-    if (ioctl(media_fd, MEDIA_IOC_ENUM_LINKS, &query) < 0) return -1;
+    if (ioctl(media_fd, MEDIA_IOC_ENUM_LINKS, &query) < 0) return -errno;
     for (const auto& current : links) {
         if (current.source.index != source_pad ||
             current.sink.entity != sink.id || current.sink.index != sink_pad) {
@@ -539,7 +546,8 @@ int SetLinkEnabled(int media_fd, const MediaEntity& source, uint32_t source_pad,
         update.source = current.source;
         update.sink = current.sink;
         update.flags = enabled ? MEDIA_LNK_FL_ENABLED : 0;
-        return ioctl(media_fd, MEDIA_IOC_SETUP_LINK, &update);
+        if (ioctl(media_fd, MEDIA_IOC_SETUP_LINK, &update) < 0) return -errno;
+        return 0;
     }
     return -ENOENT;
 }
@@ -603,9 +611,11 @@ uint16_t UnpackRaw10(const uint8_t* line, int pixel) {
     const int group = pixel / 4;
     const int lane = pixel % 4;
     const uint8_t* p = line + group * 5;
-    uint16_t low = p[lane];
-    const uint16_t high = (p[4] >> (lane * 2)) & 0x3;
-    return static_cast<uint16_t>(low | (high << 8));
+    // MIPI CSI-2 RAW10 (V4L2_PIX_FMT_*10P): p[0..3] hold bits [9:2] and p[4]
+    // holds the four pixels' LSB pairs [1:0] in lane order.
+    const uint16_t high = static_cast<uint16_t>(p[lane]) << 2;
+    const uint16_t low = static_cast<uint16_t>((p[4] >> (lane * 2)) & 0x3);
+    return static_cast<uint16_t>(high | low);
 }
 
 struct RgbImage {
@@ -620,63 +630,111 @@ RgbImage Demosaic(const uint8_t* raw, uint32_t stride, int width, int height,
     out.width = width;
     out.height = height;
     out.pixels.resize(static_cast<size_t>(width) * height * 3);
-    if (raw == nullptr || stride < static_cast<uint32_t>((width * 10 + 7) / 8)) {
+    if (raw == nullptr || width <= 0 || height <= 0 ||
+        stride < static_cast<uint32_t>((width * 10 + 7) / 8)) {
         return out;
     }
 
+    const Cfa cfa = FourccToCfa(fourcc);
     std::vector<uint16_t> unpacked(static_cast<size_t>(width) * height);
     std::array<uint32_t, 1024> histogram = {};
     for (int y = 0; y < height; ++y) {
         const uint8_t* line = raw + static_cast<size_t>(y) * stride;
         for (int x = 0; x < width; ++x) {
-            uint16_t value = UnpackRaw10(line, x) & 0x3ff;
+            const uint16_t value = UnpackRaw10(line, x) & 0x3ff;
             unpacked[static_cast<size_t>(y) * width + x] = value;
             ++histogram[value];
         }
     }
 
-    uint64_t total = static_cast<uint64_t>(width) * height;
-    uint64_t target = total * 995 / 1000;
+    // Estimate a conservative black-level pedestal (1st percentile, capped at
+    // 64 LSBs in 10-bit RAW10) so dark scenes are not lifted into green haze.
+    const uint64_t total = static_cast<uint64_t>(width) * height;
+    const uint64_t black_target = total / 100;
+    const uint64_t white_target = total * 995 / 1000;
     uint64_t accumulated = 0;
+    int black_level = 0;
+    bool black_found = false;
     int white = 1023;
     for (int i = 0; i < 1024; ++i) {
         accumulated += histogram[i];
-        if (accumulated >= target) {
-            white = std::max(i, 1);
+        if (!black_found && accumulated >= black_target) {
+            black_level = std::min(i, 64);
+            black_found = true;
+        }
+        if (accumulated >= white_target) {
+            white = std::max(i, black_level + 1);
             break;
         }
     }
-    // Provisional per-frame level normalization only.  This is not an AE loop.
-    const float gain = std::min(8.0f, 235.0f / static_cast<float>(white));
-    const Cfa cfa = FourccToCfa(fourcc);
+
+    // Subtract black level and accumulate per-channel sums for gray-world AWB.
+    std::array<double, 3> ch_sum = {0.0, 0.0, 0.0};
+    std::array<uint64_t, 3> ch_count = {0, 0, 0};
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
+            const size_t idx = static_cast<size_t>(y) * width + x;
+            const int v = std::max(0, static_cast<int>(unpacked[idx]) - black_level);
+            unpacked[idx] = static_cast<uint16_t>(v);
+            const int c = CfaColor(cfa, x, y);
+            ch_sum[c] += v;
+            ++ch_count[c];
+        }
+    }
+    const double r_mean = ch_count[0] ? ch_sum[0] / ch_count[0] : 1.0;
+    const double g_mean = ch_count[1] ? ch_sum[1] / ch_count[1] : 1.0;
+    const double b_mean = ch_count[2] ? ch_sum[2] / ch_count[2] : 1.0;
+    const float wb_r = r_mean > 1.0 ? std::clamp(static_cast<float>(g_mean / r_mean), 0.5f, 3.0f) : 1.0f;
+    const float wb_g = 1.0f;
+    const float wb_b = b_mean > 1.0 ? std::clamp(static_cast<float>(g_mean / b_mean), 0.5f, 3.0f) : 1.0f;
+    const std::array<float, 3> wb_gain = {wb_r, wb_g, wb_b};
+
+    // Provisional per-frame linear normalization (not a closed-loop AE).
+    const float effective_white = static_cast<float>(std::max(white - black_level, 1));
+    const float norm_gain = std::min(16.0f, 1.0f / (effective_white / 1023.0f));
+    static const std::array<uint8_t, 1024> kGammaLut = [] {
+        std::array<uint8_t, 1024> lut = {};
+        for (int i = 0; i < 1024; ++i) {
+            const float lin = static_cast<float>(i) / 1023.0f;
+            const float srgb = lin <= 0.0031308f
+                                   ? 12.92f * lin
+                                   : 1.055f * std::pow(lin, 1.0f / 2.4f) - 0.055f;
+            lut[i] = static_cast<uint8_t>(std::clamp(srgb * 255.0f + 0.5f, 0.0f, 255.0f));
+        }
+        return lut;
+    }();
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int center_color = CfaColor(cfa, x, y);
+            const size_t dst = (static_cast<size_t>(y) * width + x) * 3;
             for (int channel = 0; channel < 3; ++channel) {
                 uint32_t sum = 0;
                 uint32_t count = 0;
-                if (CfaColor(cfa, x, y) == channel) {
+                if (center_color == channel) {
                     sum = unpacked[static_cast<size_t>(y) * width + x];
                     count = 1;
-                }
-                for (int dy = -1; dy <= 1 && count == 0; ++dy) {
-                    const int sy = std::clamp(y + dy, 0, height - 1);
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        const int sx = std::clamp(x + dx, 0, width - 1);
-                        if (CfaColor(cfa, sx, sy) != channel) continue;
-                        sum += unpacked[static_cast<size_t>(sy) * width + sx];
-                        ++count;
+                } else {
+                    for (int dy = -1; dy <= 1; ++dy) {
+                        const int sy = y + dy;
+                        if (sy < 0 || sy >= height) continue;
+                        for (int dx = -1; dx <= 1; ++dx) {
+                            const int sx = x + dx;
+                            if (sx < 0 || sx >= width) continue;
+                            if (CfaColor(cfa, sx, sy) != channel) continue;
+                            sum += unpacked[static_cast<size_t>(sy) * width + sx];
+                            ++count;
+                        }
                     }
                 }
                 if (count == 0) {
-                    const int sx = std::clamp(x, 0, width - 1);
-                    const int sy = std::clamp(y, 0, height - 1);
-                    sum = unpacked[static_cast<size_t>(sy) * width + sx];
+                    sum = unpacked[static_cast<size_t>(y) * width + x];
                     count = 1;
                 }
-                const float normalized =
-                    static_cast<float>(sum / count) * gain;
-                out.pixels[(static_cast<size_t>(y) * width + x) * 3 + channel] =
-                    static_cast<uint8_t>(std::clamp(normalized, 0.0f, 255.0f));
+                const float linear = (static_cast<float>(sum) / static_cast<float>(count)) *
+                                     norm_gain * wb_gain[channel];
+                const int lut_idx = std::clamp(static_cast<int>(linear + 0.5f), 0, 1023);
+                out.pixels[dst + channel] = kGammaLut[lut_idx];
             }
         }
     }
@@ -686,26 +744,48 @@ RgbImage Demosaic(const uint8_t* raw, uint32_t stride, int width, int height,
 void SampleRgb(const RgbImage& src, int dst_width, int dst_height,
                std::vector<uint8_t>* dst) {
     dst->resize(static_cast<size_t>(dst_width) * dst_height * 3);
+    if (src.width <= 0 || src.height <= 0 || dst_width <= 0 || dst_height <= 0) {
+        std::fill(dst->begin(), dst->end(), 0);
+        return;
+    }
+    // Use std::max (cover / center-crop) to match
+    // ANDROID_SCALER_CROPPING_TYPE_CENTER_ONLY.  Using std::min caused
+    // negative crop offsets that clamped to row 0 / height-1 and produced
+    // repeated edge bars when mapping 16:9 rear frames into 4:3 streams.
     const float scale_x = static_cast<float>(dst_width) / src.width;
     const float scale_y = static_cast<float>(dst_height) / src.height;
-    const float scale = std::min(scale_x, scale_y);
+    const float scale = std::max(scale_x, scale_y);
     const float crop_w = static_cast<float>(dst_width) / scale;
     const float crop_h = static_cast<float>(dst_height) / scale;
     const float crop_x = (static_cast<float>(src.width) - crop_w) * 0.5f;
     const float crop_y = (static_cast<float>(src.height) - crop_h) * 0.5f;
     for (int y = 0; y < dst_height; ++y) {
-        const int sy = std::clamp(
-            static_cast<int>(crop_y + (static_cast<float>(y) + 0.5f) / scale),
-            0, src.height - 1);
+        const float fy = std::clamp(
+            crop_y + (static_cast<float>(y) + 0.5f) / scale - 0.5f,
+            0.0f, static_cast<float>(src.height - 1));
+        const int y0 = static_cast<int>(fy);
+        const int y1 = std::min(y0 + 1, src.height - 1);
+        const float wy = fy - static_cast<float>(y0);
         for (int x = 0; x < dst_width; ++x) {
-            const int sx = std::clamp(
-                static_cast<int>(crop_x + (static_cast<float>(x) + 0.5f) / scale),
-                0, src.width - 1);
-            const size_t s = (static_cast<size_t>(sy) * src.width + sx) * 3;
+            const float fx = std::clamp(
+                crop_x + (static_cast<float>(x) + 0.5f) / scale - 0.5f,
+                0.0f, static_cast<float>(src.width - 1));
+            const int x0 = static_cast<int>(fx);
+            const int x1 = std::min(x0 + 1, src.width - 1);
+            const float wx = fx - static_cast<float>(x0);
+            const size_t s00 = (static_cast<size_t>(y0) * src.width + x0) * 3;
+            const size_t s01 = (static_cast<size_t>(y0) * src.width + x1) * 3;
+            const size_t s10 = (static_cast<size_t>(y1) * src.width + x0) * 3;
+            const size_t s11 = (static_cast<size_t>(y1) * src.width + x1) * 3;
             const size_t d = (static_cast<size_t>(y) * dst_width + x) * 3;
-            (*dst)[d] = src.pixels[s];
-            (*dst)[d + 1] = src.pixels[s + 1];
-            (*dst)[d + 2] = src.pixels[s + 2];
+            for (int c = 0; c < 3; ++c) {
+                const float top = src.pixels[s00 + c] * (1.0f - wx) +
+                                  src.pixels[s01 + c] * wx;
+                const float bot = src.pixels[s10 + c] * (1.0f - wx) +
+                                  src.pixels[s11 + c] * wx;
+                (*dst)[d + c] = static_cast<uint8_t>(
+                    std::clamp(top * (1.0f - wy) + bot * wy + 0.5f, 0.0f, 255.0f));
+            }
         }
     }
 }
@@ -844,6 +924,7 @@ class RawCapture {
             __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
                                 "camera %d: RAW poll error revents=%#x",
                                 cfg_.id, pfd.revents);
+            if (pfd.revents & POLLNVAL) return -EBADF;
         }
         v4l2_plane plane = {};
         v4l2_buffer buffer = {};
@@ -957,20 +1038,22 @@ class RawCapture {
                 other_rdi == nullptr) {
                 return -ENODEV;
             }
-            if (SetLinkEnabled(media_fd_, *other_csiphy, 1, *other_csid, 0, false) < 0 ||
-                SetLinkEnabled(media_fd_, *other_csid, 1, *other_rdi, 0, false) < 0) {
+            const int r1 = SetLinkEnabled(media_fd_, *other_csiphy, 1, *other_csid, 0, false);
+            const int r2 = (r1 < 0) ? r1 : SetLinkEnabled(media_fd_, *other_csid, 1, *other_rdi, 0, false);
+            if (r2 < 0) {
                 __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
                                     "camera %d: could not quiesce media links: %s",
-                                    cfg_.id, std::strerror(errno));
-                return -errno;
+                                    cfg_.id, std::strerror(-r2));
+                return r2;
             }
         }
-        if (SetLinkEnabled(media_fd_, csiphy_, 1, csid_, 0, true) < 0 ||
-            SetLinkEnabled(media_fd_, csid_, 1, rdi_, 0, true) < 0) {
+        const int r1 = SetLinkEnabled(media_fd_, csiphy_, 1, csid_, 0, true);
+        const int r2 = (r1 < 0) ? r1 : SetLinkEnabled(media_fd_, csid_, 1, rdi_, 0, true);
+        if (r2 < 0) {
             __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
                                 "camera %d: media link setup failed: %s", cfg_.id,
-                                std::strerror(errno));
-            return -errno;
+                                std::strerror(-r2));
+            return r2;
         }
         sensor_fd_ = OpenNodeForEntity(media_fd_, sensor_);
         csiphy_fd_ = OpenNodeForEntity(media_fd_, csiphy_);
