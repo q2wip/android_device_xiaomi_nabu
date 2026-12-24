@@ -33,6 +33,8 @@ using android::hardware::usb::V1_3::implementation::Usb;
 using android::OK;
 using android::status_t;
 
+void startNabuAdbMonitor();
+
 int main() {
     android::sp<IUsb> service = new Usb(GetProperty(USB_DEVICE_PROP, "a600000.ssusb"),
                                         GetProperty(USB_CONTROLLER_PROP, "a600000.dwc3"));
@@ -42,6 +44,7 @@ int main() {
 
     if (status == OK) {
         ALOGI("USB HAL Ready.");
+        startNabuAdbMonitor();
         joinRpcThreadpool();
     }
 

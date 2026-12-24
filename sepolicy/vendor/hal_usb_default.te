@@ -1,0 +1,5 @@
+# Wired ADB uses an AIDL SystemSuspend token only while the UDC is configured.
+get_prop(hal_usb_default, usb_control_prop)
+binder_use(hal_usb_default)
+binder_call(hal_usb_default, system_suspend_server)
+allow hal_usb_default hal_system_suspend_service:service_manager find;

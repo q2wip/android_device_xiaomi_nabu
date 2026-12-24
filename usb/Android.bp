@@ -22,11 +22,14 @@ cc_binary {
     relative_install_path: "hw",
     vendor: true,
     srcs: [
+        "AdbSuspend.cpp",
         "service.cpp",
         "Usb.cpp",
     ],
 
     shared_libs: [
+        "android.system.suspend-V1-ndk",
+        "libbinder_ndk",
         "libbase",
         "libcutils",
         "libhidlbase",
