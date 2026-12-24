@@ -124,7 +124,7 @@ on init
 
 on post-fs
     wait /dev/qseecom 5
-    insmod /vendor/etc/nabu/nabu_rpmb.ko
+    insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
     start vendor.qseecomd
     stop qseecom-service

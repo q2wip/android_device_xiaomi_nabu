@@ -647,4 +647,3 @@ $(call inherit-product, device/xiaomi/nabu_ack73/gpu/gpu.mk)
 
 # Hardware TEE vendor. Requires matching QSEECOM boot.
 PRODUCT_PACKAGES += nabu-tee
-PRODUCT_COPY_FILES += $(LOCAL_PATH)/tee/nabu_rpmb.ko:$(TARGET_COPY_OUT_VENDOR)/etc/nabu/nabu_rpmb.ko

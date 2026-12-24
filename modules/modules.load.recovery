@@ -5,6 +5,7 @@ rpmhpd.ko
 qcom_pas.ko
 qcom_tzmem.ko
 qcom-scm.ko
+qcom_qseecom.ko
 qcom-pdc.ko
 icc-bcm-voter.ko
 icc-rpmh.ko
