@@ -259,10 +259,14 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.display.mapper@4.0.vendor
 
 # Display Settings
+# mainline drm_hwcomposer reports no EDID for the internal DSI panel
+# (physicalDisplayId=0, port=0), so provide a port-0 fallback display config
+# to load the brightness/nits mapping required by auto-brightness.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/display_settings.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display_settings.xml \
     $(LOCAL_PATH)/configs/display_id_4630946480857061761.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_4630946480857061761.xml \
-    $(LOCAL_PATH)/configs/display_id_4630946545580055169.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_4630946545580055169.xml
+    $(LOCAL_PATH)/configs/display_id_4630946545580055169.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_4630946545580055169.xml \
+    $(LOCAL_PATH)/configs/display_port_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_port_0.xml
 
 # DRM
 PRODUCT_PACKAGES += \
