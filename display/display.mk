@@ -31,6 +31,11 @@ PRODUCT_PACKAGES += \
 # msm separate_gpu_kms=1 the GPU is card0 and the display subsystem (DPU/DSI)
 # is card1; opening card0 leaves drm_hwcomposer in headless 1024x768 mode.
 # GBM allocations use the GPU render node (/dev/dri/renderD128), not the KMS card.
+# Android 17 reports brightnessMinimum=0 to the composer, so the framework can
+# request brightness 0.0 at the bottom of the slider; clamp to the framework
+# minimum (config_screenBrightnessSettingMinimumFloat) instead of turning the
+# backlight off via a zero sysfs brightness.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.gralloc=minigbm \
-    vendor.hwc.drm.device=/dev/dri/card1
+    vendor.hwc.drm.device=/dev/dri/card1 \
+    vendor.hwc.drm.min_display_brightness=0.005376344
