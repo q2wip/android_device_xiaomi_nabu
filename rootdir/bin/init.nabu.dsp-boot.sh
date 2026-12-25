@@ -111,38 +111,50 @@ for r in /sys/class/remoteproc/remoteproc*; do
     log "$r name=$(cat "$r/name" 2>/dev/null) state=$(cat "$r/state" 2>/dev/null)"
 done
 # Nabu ACK: use the X5 card and stable ALSA control names.
+# USB audio can claim card0 first at boot, so locate the X5 card dynamically.
 nabu_audio_routes() {
     local i=0
-    while [ "$(cat /proc/asound/card0/id 2>/dev/null)" != "X5" ]; do
-        [ "$i" -lt 100 ] || return 1
+    local card=""
+    while [ "$i" -lt 100 ]; do
+        for idfile in /proc/asound/card*/id; do
+            [ -e "$idfile" ] || continue
+            if [ "$(cat "$idfile" 2>/dev/null)" = "X5" ]; then
+                card="${idfile#/proc/asound/card}"
+                card="${card%/id}"
+                break
+            fi
+        done
+        [ -n "$card" ] && break
         sleep 0.1
         i=$((i + 1))
     done
+    [ -n "$card" ] || return 1
+    log "X5 ALSA card=$card"
     local mix=/system/bin/tinymix2
-    "$mix" -D 0 set "QUAT_TDM_RX_0 Audio Mixer MultiMedia1" 1 &&
-    "$mix" -D 0 set "AMIC MUX0" ADC1 &&
-    "$mix" -D 0 set "AMIC MUX1" ADC3 &&
-    "$mix" -D 0 set "ADC MUX0" AMIC &&
-    "$mix" -D 0 set "ADC MUX1" AMIC &&
-    "$mix" -D 0 set "CDC_IF TX0 MUX" DEC0 &&
-    "$mix" -D 0 set "CDC_IF TX1 MUX" DEC1 &&
-    "$mix" -D 0 set "AIF1_CAP Mixer SLIM TX0" 1 &&
-    "$mix" -D 0 set "AIF1_CAP Mixer SLIM TX1" 1 &&
-    "$mix" -D 0 set "MultiMedia1 Mixer SLIMBUS_0_TX" 1 || return 1
+    "$mix" -D "$card" set "QUAT_TDM_RX_0 Audio Mixer MultiMedia1" 1 &&
+    "$mix" -D "$card" set "AMIC MUX0" ADC1 &&
+    "$mix" -D "$card" set "AMIC MUX1" ADC3 &&
+    "$mix" -D "$card" set "ADC MUX0" AMIC &&
+    "$mix" -D "$card" set "ADC MUX1" AMIC &&
+    "$mix" -D "$card" set "CDC_IF TX0 MUX" DEC0 &&
+    "$mix" -D "$card" set "CDC_IF TX1 MUX" DEC1 &&
+    "$mix" -D "$card" set "AIF1_CAP Mixer SLIM TX0" 1 &&
+    "$mix" -D "$card" set "AIF1_CAP Mixer SLIM TX1" 1 &&
+    "$mix" -D "$card" set "MultiMedia1 Mixer SLIMBUS_0_TX" 1 || return 1
     # CS35L41: load Protection firmware preloaded, route playback through DSP1,
     # and enable DRE as in the stock speaker path.
     for amp in BR TR BL TL; do
-        "$mix" -D 0 set "$amp DSP1 Firmware" Protection &&
-        "$mix" -D 0 set "$amp DSP1 Preload Switch" 1 &&
-        "$mix" -D 0 set "$amp DRE Switch" 1 &&
-        "$mix" -D 0 set "$amp PCM Source" DSP || return 1
+        "$mix" -D "$card" set "$amp DSP1 Firmware" Protection &&
+        "$mix" -D "$card" set "$amp DSP1 Preload Switch" 1 &&
+        "$mix" -D "$card" set "$amp DRE Switch" 1 &&
+        "$mix" -D "$card" set "$amp PCM Source" DSP || return 1
     done
     # Nabu 4.14 AMP PCM Gain = 18 on all four CS35L41s (0x6c04, bits 9:5).
     # Apply only after the protected DSP paths are configured. Keep digital unity.
     for amp in BR TR BL TL; do
-        "$mix" -D 0 set "$amp Analog PCM Volume" 18 || {
+        "$mix" -D "$card" set "$amp Analog PCM Volume" 18 || {
             for reset_amp in BR TR BL TL; do
-                "$mix" -D 0 set "$reset_amp Analog PCM Volume" 0
+                "$mix" -D "$card" set "$reset_amp Analog PCM Volume" 0
             done
             return 1
         }
