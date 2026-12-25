@@ -1,3 +1,6 @@
 # Access to sysfs wakeup files
 allow hal_health_default { vendor_sysfs_magnetic_pen sysfs_wakeup }:dir r_dir_perms;
 allow hal_health_default { vendor_sysfs_magnetic_pen sysfs_wakeup }:file r_file_perms;
+
+# ACK 7.3 S102-A6: health HAL reads ro.vendor.qti.soc_name
+get_prop(hal_health_default, vendor_soc_name_prop);

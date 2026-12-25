@@ -19,3 +19,28 @@ allow vendor_qti_init_shell proc_page_cluster:file rw_file_perms;
 # ACK 7.3: init.nabu.remoteproc.sh starts MPSS (auto_boot=false) by writing
 # /sys/class/remoteproc/remoteprocN/state on the mainline remoteproc driver.
 allow vendor_qti_init_shell sysfs:file rw_file_perms;
+
+# ACK 7.3 S102-A6: nabu-rtc-set / nabu-rtc-sync (/dev/rtc0 + CAP_SYS_TIME)
+allow vendor_qti_init_shell rtc_device:chr_file rw_file_perms;
+allow vendor_qti_init_shell self:capability sys_time;
+
+# ACK 7.3 S102-A6: stdio_to_kmsg / debug logging
+allow vendor_qti_init_shell kmsg_debug_device:chr_file { w_file_perms getattr ioctl };
+
+# ACK 7.3 S102-A6: init.nabu.dsp-boot.sh, rmtfs, tqftpserv, hexagonrpcd, /vendor/bin/tinymix
+allow vendor_qti_init_shell block_device:blk_file getattr;
+allow vendor_qti_init_shell block_device:lnk_file r_file_perms;
+allow vendor_qti_init_shell proc:lnk_file r_file_perms;
+r_dir_file(vendor_qti_init_shell, proc_asound);
+allow vendor_qti_init_shell audio_device:dir search;
+allow vendor_qti_init_shell audio_device:chr_file rw_file_perms;
+r_dir_file(vendor_qti_init_shell, vendor_persist_sensors_file);
+r_dir_file(vendor_qti_init_shell, adsprpcd_file);
+r_dir_file(vendor_qti_init_shell, vendor_firmware_file);
+allow vendor_qti_init_shell vendor_nabu_dsp_data_file:dir create_dir_perms;
+allow vendor_qti_init_shell vendor_nabu_dsp_data_file:file create_file_perms;
+allow vendor_qti_init_shell vendor_nabu_dsp_data_file:lnk_file create_file_perms;
+allow vendor_qti_init_shell self:qipcrtr_socket { create bind connect getattr getopt setopt read write sendto recvfrom };
+allow vendor_qti_init_shell vendor_rmtfs_mem_device:chr_file rw_file_perms;
+allow vendor_qti_init_shell vendor_dsp_device:chr_file rw_file_perms;
+allow vendor_qti_init_shell vendor_modem_efs_partition_device:{ blk_file lnk_file } r_file_perms;

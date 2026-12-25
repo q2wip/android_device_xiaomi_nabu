@@ -1,0 +1,3 @@
+# ACK 7.3 S102-A6: fsck.f2fs reads UFS block sysfs (partition/zoned)
+allow fsck vendor_sysfs_scsi_host:dir r_dir_perms;
+allow fsck vendor_sysfs_scsi_host:file r_file_perms;

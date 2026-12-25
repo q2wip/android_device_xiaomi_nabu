@@ -18,3 +18,6 @@ allow hal_sensors_default vendor_diag_device:chr_file rw_file_perms;
 
 # Mainline SSC sensors HAL: QMI over QRTR to the SLPI SSC service
 allow hal_sensors_default self:qipcrtr_socket { create bind getattr getopt setopt read write sendto recvfrom };
+
+# ACK 7.3 S102-A6: sensors HAL debug logging to /dev/kmsg_debug
+allow hal_sensors_default kmsg_debug_device:chr_file w_file_perms;

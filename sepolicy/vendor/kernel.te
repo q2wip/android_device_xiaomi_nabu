@@ -1,0 +1,3 @@
+# ACK 7.3 S102-A6: mainline kernel request_firmware() checks firmware_load on the
+# firmware file inode (vendor_firmware_file/firmware_file), not only kernel:self.
+allow kernel { firmware_file vendor_firmware_file }:system firmware_load;

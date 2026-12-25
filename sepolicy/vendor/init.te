@@ -8,3 +8,8 @@ allow init sysfs_touchpanel:file setattr;
 allow init sysfs_touchpanel:file rw_file_perms;
 allowxperm init touchfeature_device:chr_file ioctl touchfeature_dev_ioctls;
 get_prop(init, mi_pen_gen_prop)
+
+# ACK 7.3 S102-A6: stdio_to_kmsg and UFS queue sysfs tuning
+allow init kmsg_debug_device:chr_file { getattr ioctl };
+allow init vendor_sysfs_scsi_host:dir r_dir_perms;
+allow init vendor_sysfs_scsi_host:file rw_file_perms;

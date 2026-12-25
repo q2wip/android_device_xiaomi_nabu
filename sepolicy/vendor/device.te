@@ -10,3 +10,7 @@ type ultrasound_device, dev_type;
 
 # Treat non-super block devices as super block devices for retrofit
 typeattribute system_block_device super_block_device_type;
+
+# ACK 7.3 S102-A6: rfkill char device and rmtfs shared memory device
+type vendor_rfkill_device, dev_type;
+type vendor_rmtfs_mem_device, dev_type;

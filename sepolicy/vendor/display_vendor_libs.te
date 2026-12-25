@@ -1,0 +1,4 @@
+# ACK 7.3 S102-A6: vendor libui/allocator/aconfig libraries loaded in-process by
+# coredomain display/bootanim processes (labeled same_process_hal_file in file_contexts).
+allow surfaceflinger same_process_hal_file:file { execute read open getattr map };
+allow bootanim same_process_hal_file:file { execute read open getattr map };

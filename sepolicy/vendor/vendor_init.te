@@ -18,3 +18,8 @@ allow vendor_init vendor_ipa_dev:file create_file_perms;
 
 allow vendor_init sysfs_thermal:dir r_dir_perms;
 allow vendor_init sysfs_thermal:file rw_file_perms;
+
+# ACK 7.3 S102-A6: on post-fs wait /dev/sg0 and create /mnt/vendor/nabu-tee-jail
+# before init mounts tmpfs and starts vendor.qseecomd.
+allow vendor_init vendor_sg_device:chr_file getattr;
+allow vendor_init mnt_vendor_file:dir create_dir_perms;

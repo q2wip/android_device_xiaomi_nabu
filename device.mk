@@ -138,9 +138,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     audio_amplifier.qcom
 
-# Audio debug tools
+# Audio debug tools (tinymix.vendor provides /vendor/bin/tinymix for vendor scripts)
 PRODUCT_PACKAGES += \
     tinycap2 \
+    tinymix.vendor \
     tinymix2 \
     tinypcminfo2 \
     tinyplay2

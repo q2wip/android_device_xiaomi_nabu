@@ -130,31 +130,31 @@ nabu_audio_routes() {
     done
     [ -n "$card" ] || return 1
     log "X5 ALSA card=$card"
-    local mix=/system/bin/tinymix2
-    "$mix" -D "$card" set "QUAT_TDM_RX_0 Audio Mixer MultiMedia1" 1 &&
-    "$mix" -D "$card" set "AMIC MUX0" ADC1 &&
-    "$mix" -D "$card" set "AMIC MUX1" ADC3 &&
-    "$mix" -D "$card" set "ADC MUX0" AMIC &&
-    "$mix" -D "$card" set "ADC MUX1" AMIC &&
-    "$mix" -D "$card" set "CDC_IF TX0 MUX" DEC0 &&
-    "$mix" -D "$card" set "CDC_IF TX1 MUX" DEC1 &&
-    "$mix" -D "$card" set "AIF1_CAP Mixer SLIM TX0" 1 &&
-    "$mix" -D "$card" set "AIF1_CAP Mixer SLIM TX1" 1 &&
-    "$mix" -D "$card" set "MultiMedia1 Mixer SLIMBUS_0_TX" 1 || return 1
+    local mix=/vendor/bin/tinymix
+    "$mix" -D "$card" "QUAT_TDM_RX_0 Audio Mixer MultiMedia1" 1 &&
+    "$mix" -D "$card" "AMIC MUX0" ADC1 &&
+    "$mix" -D "$card" "AMIC MUX1" ADC3 &&
+    "$mix" -D "$card" "ADC MUX0" AMIC &&
+    "$mix" -D "$card" "ADC MUX1" AMIC &&
+    "$mix" -D "$card" "CDC_IF TX0 MUX" DEC0 &&
+    "$mix" -D "$card" "CDC_IF TX1 MUX" DEC1 &&
+    "$mix" -D "$card" "AIF1_CAP Mixer SLIM TX0" 1 &&
+    "$mix" -D "$card" "AIF1_CAP Mixer SLIM TX1" 1 &&
+    "$mix" -D "$card" "MultiMedia1 Mixer SLIMBUS_0_TX" 1 || return 1
     # CS35L41: load Protection firmware preloaded, route playback through DSP1,
     # and enable DRE as in the stock speaker path.
     for amp in BR TR BL TL; do
-        "$mix" -D "$card" set "$amp DSP1 Firmware" Protection &&
-        "$mix" -D "$card" set "$amp DSP1 Preload Switch" 1 &&
-        "$mix" -D "$card" set "$amp DRE Switch" 1 &&
-        "$mix" -D "$card" set "$amp PCM Source" DSP || return 1
+        "$mix" -D "$card" "$amp DSP1 Firmware" Protection &&
+        "$mix" -D "$card" "$amp DSP1 Preload Switch" 1 &&
+        "$mix" -D "$card" "$amp DRE Switch" 1 &&
+        "$mix" -D "$card" "$amp PCM Source" DSP || return 1
     done
     # Nabu 4.14 AMP PCM Gain = 18 on all four CS35L41s (0x6c04, bits 9:5).
     # Apply only after the protected DSP paths are configured. Keep digital unity.
     for amp in BR TR BL TL; do
-        "$mix" -D "$card" set "$amp Analog PCM Volume" 18 || {
+        "$mix" -D "$card" "$amp Analog PCM Volume" 18 || {
             for reset_amp in BR TR BL TL; do
-                "$mix" -D "$card" set "$reset_amp Analog PCM Volume" 0
+                "$mix" -D "$card" "$reset_amp Analog PCM Volume" 0
             done
             return 1
         }

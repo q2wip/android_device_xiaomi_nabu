@@ -1,0 +1,2 @@
+# ACK 7.3 S102-A6: BCL thermal HAL reads battery fuel-gauge current_now sysfs
+r_dir_file(hal_thermal_default, vendor_sysfs_battery_supply);

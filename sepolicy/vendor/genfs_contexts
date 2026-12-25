@@ -56,7 +56,7 @@ genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.q
 genfscon sysfs /touchpanel                                                                          u:object_r:sysfs_touchpanel:s0
 
 # UFS (ACK 7.3 mainline path soc@0/1d84000.ufshc)
-genfscon sysfs /devices/platform/soc@0/1d84000.ufshc/clkgate_enable                                 u:object_r:vendor_sysfs_scsi_host:s0
+genfscon sysfs /devices/platform/soc@0/1d84000.ufshc                                                u:object_r:vendor_sysfs_scsi_host:s0
 
 # ACK 7.3 display (mainline drm/msm) and KTZ8866 backlight
 # ktz8866.c registers devm_backlight_device_register(..., "ktz8866-backlight", ...)
@@ -159,3 +159,42 @@ genfscon sysfs /devices/platform/soc/soc:oem_rf_cable/wakeup                    
 genfscon sysfs /devices/platform/soc/soc:qcom,ipa_uc/wakeup                                                                                        u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/vendor/vendor:extcon_usb1/wakeup                                                                                  u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/virtual/input/input4/wakeup                                                                                                u:object_r:sysfs_wakeup:s0
+
+# ACK 7.3 S102-A6: mainline 7.3 health/thermal power_supply sysfs
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:fuel-gauge@4000/power_supply/battery u:object_r:vendor_sysfs_battery_supply:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/power_supply/pm8150b-charger u:object_r:vendor_sysfs_battery_supply:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/power_supply/tcpm-source-psy-c440000.spmi:pmic@2:typec@1500 u:object_r:vendor_sysfs_battery_supply:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/power_supply/ln8000-charger u:object_r:vendor_sysfs_battery_supply:s0
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/power_supply/idtp9418 u:object_r:vendor_sysfs_battery_supply:s0
+
+# ACK 7.3 S102-A6: mainline Xiaomi keyboard sysfs (hal_custom_hwcontrol_default)
+genfscon sysfs /devices/platform/xiaomi_keyboard u:object_r:vendor_sysfs_keyboard:s0
+
+# ACK 7.3 S102-A6: mainline wakeup sources (system_suspend reads wakeup*/name)
+genfscon sysfs /devices/platform/gpio-keys/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/pen-dock/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/xiaomi_keyboard/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/2400000.remoteproc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/4080000.remoteproc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/8300000.remoteproc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/17300000.remoteproc/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/18800000.wifi/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/a8f8800.usb/a800000.usb/xhci-hcd.0.auto/usb1/1-1/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c263000.thermal-sensor/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c265000.thermal-sensor/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c8c000.serial/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/power_supply/idtp9418/wakeup16 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/power_supply/ln8000-charger/wakeup12 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:pon@800/c440000.spmi:pmic@0:pon@800:pwrkey/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:rtc@6000/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:rtc@6000/rtc/rtc0/alarmtimer.1.auto/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/power_supply/pm8150b-charger/wakeup9 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:fuel-gauge@4000/power_supply/battery/wakeup11 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/power_supply/tcpm-source-psy-c440000.spmi:pmic@2:typec@1500/wakeup8 u:object_r:sysfs_wakeup:s0
+
+# ACK 7.3 S102-A6: mainline GPU sysfs uevent and Bluetooth rfkill sysfs
+genfscon sysfs /devices/platform/soc@0/2c00000.gpu u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c8c000.serial/c8c000.serial:0/c8c000.serial:0.0/serial0/serial0-0/bluetooth/hci0/rfkill0 u:object_r:sysfs_bluetooth_writable:s0

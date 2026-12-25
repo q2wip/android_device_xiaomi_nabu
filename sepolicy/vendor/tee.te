@@ -9,3 +9,13 @@ allow tee vendor_persist_fingerprint_file:dir create_dir_perms;
 allow tee vendor_persist_fingerprint_file:file create_file_perms;
 
 allow tee tmpfs:dir r_dir_perms;
+
+# ACK 7.3 S102-A6: nabu-tee isolates qseecomd in a private mount namespace by
+# bind-mounting scratch dirs from init's /mnt/vendor/nabu-tee-jail tmpfs before
+# execing /vendor/bin/qseecomd (both labeled tee_exec).
+allow tee { rootfs mnt_vendor_file block_device system_data_root_file }:dir mounton;
+allow tee tmpfs:filesystem getattr;
+allow tee tmpfs:dir create_dir_perms;
+allow tee tmpfs:file create_file_perms;
+allow tee tmpfs:lnk_file create_file_perms;
+allow tee tee_exec:file rx_file_perms;

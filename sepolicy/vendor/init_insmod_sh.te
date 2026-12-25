@@ -44,3 +44,7 @@ get_prop(shell, vendor_nabu_touch_modules_prop)
 
 # stdio_to_kmsg connects service stdout/stderr to /dev/kmsg_debug.
 allow init_insmod_sh kmsg_debug_device:chr_file w_file_perms;
+
+# ACK 7.3 S102-A6: modprobe capability and stdio_to_kmsg
+allow init_insmod_sh self:capability net_admin;
+allow init_insmod_sh kmsg_debug_device:chr_file { getattr ioctl };

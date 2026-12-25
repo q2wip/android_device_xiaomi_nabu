@@ -126,6 +126,9 @@ on post-fs
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
+    # Pre-mount RAM-only jail in init context (domain.te forbids vendor domains from mounting tmpfs).
+    mkdir /mnt/vendor/nabu-tee-jail 0755 root root
+    mount tmpfs tmpfs /mnt/vendor/nabu-tee-jail nosuid nodev noexec size=4m,mode=0755
     start vendor.qseecomd
     stop qseecom-service
 
