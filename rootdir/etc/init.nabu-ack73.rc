@@ -123,6 +123,9 @@ on init
     setprop debug.gralloc.gfx_ubwc_disable 1
 
 on post-fs
+    # S106: expose the mainline FastRPC lib at the stock SONAME path both
+    # stock and new vendor blobs require, before any service loads it.
+    mount none /vendor/lib64/libcdsprpc_nabu.so /vendor/lib64/libcdsprpc.so bind
     wait /dev/qseecom 5
     insmod /vendor/etc/nabu/nabu_rpmb.ko
     wait /dev/sg0 5

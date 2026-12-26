@@ -5,8 +5,9 @@
 cc_prebuilt_library_shared {
     name: "libcdsprpc_nabu",
     owner: "xiaomi",
-    stem: "libcdsprpc",
-    overrides: ["libcdsprpc"],
+    // The staged binary keeps SONAME libcdsprpc.so; init bind-mounts it
+    // onto the stock libcdsprpc.so path before vendor services start.
+    check_elf_files: false,
     strip: {
         none: true,
     },
@@ -25,5 +26,4 @@ cc_prebuilt_library_shared {
     },
     compile_multilib: "64",
     vendor: true,
-    prefer: true,
 }

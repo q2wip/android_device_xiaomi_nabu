@@ -1,9 +1,11 @@
 # FastRPC libcdsprpc override (S101)
 
 `libcdsprpc_nabu` is a vendor prebuilt module that installs as
-`/vendor/lib64/libcdsprpc.so` and overrides the stock xiaomi prebuilt
-`libcdsprpc` module (which uses the downstream 4.14 `/dev/cdsprpc-smd`
-UAPI). It is built from `qualcomm/fastrpc` (development
+`/vendor/lib64/libcdsprpc_nabu.so`; init bind-mounts it over the stock
+`/vendor/lib64/libcdsprpc.so` in `on post-fs` before vendor services load
+it. This avoids Soong duplicate output rules against the stock xiaomi
+prebuilt `libcdsprpc` module (which uses the downstream 4.14
+`/dev/cdsprpc-smd` UAPI). It is built from `qualcomm/fastrpc` (development
 `cee3789f0dad7238908acf3c6fded7d17a71ba6a`) for the mainline
 `/dev/fastrpc-cdsp` + `/dev/dma_heap/system` UAPI.
 
@@ -15,10 +17,11 @@ reports/bringup/runtime/S7/S101-npu-reuse/device/fastrpc/stage-fastrpc-lib.sh \
     --src /tmp/s101-fastrpc/out/libcdsprpc.so
 ```
 
-`device.mk` adds `libcdsprpc_nabu` to `PRODUCT_PACKAGES`;
-`nabu-vendor-ack73.mk` no longer lists the stock `libcdsprpc`. Other vendor
-blobs that declare `shared_libs: ["libcdsprpc"]` (libhta, HVX/SNPE) are
-resolved to the new file because it has the same SONAME and install path.
+`device.mk` adds both `libcdsprpc` (stock target file) and `libcdsprpc_nabu`
+to `PRODUCT_PACKAGES`; `nabu-vendor-ack73.mk` no longer lists stock
+`libcdsprpc`. Other vendor blobs that declare `shared_libs: ["libcdsprpc"]`
+(libhta, HVX/SNPE) resolve the bind-mounted file at `/vendor/lib64/libcdsprpc.so`
+through the same SONAME.
 
 ## S102-A11 production build (2026-12-26)
 

@@ -383,8 +383,9 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.neuralnetworks@1.3.vendor
 
-# FastRPC: S101 mainline libcdsprpc.so override (replaces stock 4.14 ABI blob)
+# FastRPC: S101 mainline libcdsprpc override (replaces stock 4.14 ABI blob at runtime)
 PRODUCT_PACKAGES += \
+    libcdsprpc \
     libcdsprpc_nabu
 
 # Overlays
