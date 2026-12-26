@@ -33,3 +33,46 @@ Source-level rebuild material remains archived in
 `patches/shared-trees/external-v4l2_codec2-s73-s75.patch` and `iris-s73/`,
 `iris-s75/`; if a codec issue requires a source fix, rebuild the three
 libraries from that patch, replace these prebuilts and update `SHA256SUMS`.
+
+## S110 A18: Codec2 boot-init log classification (no runtime change)
+
+The three Codec2-related boot log observations with the S108 override were
+traced in AOSP source on 2026-12-26 and are upstream non-fault diagnostics; no
+device-tree override was added.
+
+- `Codec2-FilterWrapper: plugin not OK: -19` (only from the
+  `android.hardware.media.c2-service-v4l2` process):
+  `ComponentStore::GetFilterWrapper()` passes the optional
+  `libc2filterplugin.so` to `DefaultFilterPlugin`, whose `dlopen()` fails
+  because no module builds/installs that library on this product (the AOSP
+  sample plugin is named `sample-codec2-hidl-plugin`). `mInit` remains
+  `NO_INIT` (`-ENODEV`, -19); `FilterWrapper` logs the error and disables
+  optional filter wrapping. The service still registers
+  `IComponentStore/default`, and Codec2 decode/encode is unaffected. This is
+  not a missing runtime dependency.
+- `Codec2-ComponentInterface: We have a failed config` (9 boot lines, all from
+  pid `mediaswcodec`): each line is from a `c2.android.vorbis.decoder`
+  session (clients `system_server`/`systemui`) right after
+  `CCodecBufferChannel ... Configured output block pool ids ... => OK`.
+  `CCodecBufferChannel` then probes `C2StreamUsageTuning::output{0u,
+  C2MemoryUsage::CPU_READ}` for non-surface output; `SimpleC2Interface` audio
+  decoders do not define that tuning, so `config_vb()` returns
+  `C2_BAD_INDEX`. The caller intentionally ignores `C2_BAD_INDEX`, while the
+  AIDL `CompIntf::config()` logs every failed `config_vb()` as an error. It is
+  unrelated to `c2-service-v4l2` and does not affect vorbis decode.
+- `libminijail ... compile_file: <fd>(75): syscall munmap redefined here`
+  (with `<fd>(39): previous definition here`):
+  `SetUpMinijail()` concatenates
+  `/vendor/etc/seccomp_policy/android.hardware.media.c2-default-seccomp_policy`
+  (upstream AOSP `android.hardware.media.c2-default-arm64.policy`) and
+  `android.hardware.media.c2-extended-seccomp_policy` into a pipe, so minijail
+  cannot resolve `/proc/self/fd/4` (hence `<fd>`). The upstream base policy
+  itself defines `munmap: 1` at lines 39 and 75; the device-tree extended
+  policy defines 9 unique syscalls with no `munmap` and no overlap with the
+  base. `mediaextractor`/`mediaswcodec` duplicate warnings come from APEX
+  `crash_dump*.policy` `@include` overlaps and are not changeable from the
+  device tree. Minijail is built with `-DALLOW_DUPLICATE_SYSCALLS`; the
+  duplicate is a compiler warning only and does not change the allowed set.
+  The extended policy stays duplicate-free; the upstream base policy is not
+  forked/overridden (removing two v4l2 W lines would not remove the APEX
+  warnings and would require overriding a security-policy file).
