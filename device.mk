@@ -368,6 +368,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.neuralnetworks@1.3.vendor
 
+# FastRPC: S101 mainline libcdsprpc.so override (replaces stock 4.14 ABI blob)
+PRODUCT_PACKAGES += \
+    libcdsprpc_nabu
+
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay \
@@ -588,6 +592,12 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modem.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modem.mdt \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modemr.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modemr.jsn \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/modemuw.jsn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/modemuw.jsn \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.b00 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.b01 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.b02 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.b03:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.b03 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.b04:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.b04 \
+    $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/npu.mdt:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/npu.mdt \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b00:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b00 \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b01:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b01 \
     $(LOCAL_PATH)/prebuilt/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b02:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm8150/xiaomi/nabu/slpi_nb.b02 \

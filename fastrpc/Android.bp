@@ -1,0 +1,29 @@
+// ACK 7.3 S101: mainline qualcomm/fastrpc libcdsprpc.so override.
+// Stage the NDK-built artifact into fastrpc/libcdsprpc.so with
+// S101-npu-reuse/device/fastrpc/stage-fastrpc-lib.sh before building.
+// The binary is intentionally not tracked in git.
+cc_prebuilt_library_shared {
+    name: "libcdsprpc_nabu",
+    owner: "xiaomi",
+    stem: "libcdsprpc",
+    overrides: ["libcdsprpc"],
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "libcdsprpc.so",
+            ],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+    prefer: true,
+}

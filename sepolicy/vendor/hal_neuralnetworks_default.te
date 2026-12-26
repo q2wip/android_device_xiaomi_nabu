@@ -4,5 +4,8 @@ r_dir_file(vendor_hal_neuralnetworks_default, vendor_public_adsprpcd_file)
 # Allow reading ADSP properties
 get_prop(vendor_hal_neuralnetworks_default, vendor_adsprpc_prop)
 
+# Mainline FastRPC rpcmem opens /dev/dma_heap/system O_RDONLY and uses ioctl
+allow vendor_hal_neuralnetworks_default dmabuf_system_heap_device:chr_file r_file_perms;
+
 # b/159570217 suppress warning related to zeroth.debuglog.logmask
 dontaudit vendor_hal_neuralnetworks_default default_prop:file { open read };

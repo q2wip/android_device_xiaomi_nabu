@@ -371,6 +371,9 @@ service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-servi
     disabled
     oneshot
 
+# Keep the stock 4.14 cdsprpcd disabled: mainline FastRPC dynamic PD works
+# without a daemon (qualcomm/fastrpc Docs/daemons.md); the stock daemon was not
+# rebuilt against the mainline libcdsprpc.so ABI. Revisit only for debug logs.
 service vendor.cdsprpcd /vendor/bin/cdsprpcd
     override
     user system
@@ -432,12 +435,18 @@ service vendor.bluetooth-1-0-qti /vendor/bin/hw/android.hardware.bluetooth@1.0-s
     disabled
     oneshot
 
-# Removed QTI HIDL/AIDL HALs from the 7.3 manifest cleanup
+# QTI HIDL/AIDL HALs from the 7.3 manifest cleanup (S101: neuralnetworks re-enabled below)
+# S101: re-enable the QTI neuralnetworks HAL for qti-dsp/qti-hta. This
+# /vendor/etc/init/hw rc is parsed before /vendor/etc/init, so this definition is
+# authoritative; repeat the stock rc options (class hal, user/group system,
+# writepid) and add the CDSP skel search directories for libhta/libhexagon_nn.
 service neuralnetworks_hal_service /vendor/bin/hw/android.hardware.neuralnetworks@1.3-service-qti
     override
+    class hal
     user system
-    disabled
-    oneshot
+    group system
+    writepid /dev/stune/nnapi-hal/tasks
+    setenv ADSP_LIBRARY_PATH /vendor/dsp/cdsp;/vendor/lib/rfsa/adsp
 
 service display-color-hal-1-0 /vendor/bin/hw/vendor.display.color@1.0-service
     override

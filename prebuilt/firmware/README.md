@@ -75,3 +75,15 @@ The WCN3990 `ath10k/WCN3990/hw1.0/{firmware-5.bin,board-2.bin}` and
 `regulatory.db*` from AOSP wireless-regdb (unchanged; hashes in
 `SHA256SUMS`). Stock `bdwlan.bin` is packaged for future board-2 conversion
 but mainline ath10k still uses `ath10k/WCN3990/hw1.0/board-2.bin` for now.
+
+## S101 update: NPU firmware (2026-12-26)
+
+The six stock NPU split-firmware files (`npu.mdt`, `npu.b00`..`npu.b04`)
+were read back read-only from device `2d3c290a`
+(`/vendor/firmware_mnt/image/npu.*`, mode `0440 system:system`) into
+`qcom/sm8150/xiaomi/nabu/` and are installed by `device.mk` so the mainline
+qcom_pas/mdt loader can request `qcom/sm8150/xiaomi/nabu/npu.mdt`.
+`npu.b04` is an empty file (0 bytes) matching the MDT program header. The
+SHA-256 values are recorded in `SHA256SUMS` and match the S96 read-only audit.
+The original firmware partition was not modified. Reproduce the staging with
+`reports/bringup/runtime/S7/S101-npu-reuse/device/firmware/stage-npu-firmware.sh`.

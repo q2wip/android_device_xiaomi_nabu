@@ -248,7 +248,6 @@ PRODUCT_PACKAGES += \
     libcapiv2svacnn \
     libcapiv2vop \
     libcdsp_default_listener \
-    libcdsprpc \
     libdiag \
     libfastcvdsp_stub \
     libfastcvopt \
