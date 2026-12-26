@@ -122,8 +122,10 @@ TARGET_KERNEL_CONFIG := \
     vendor/nabu-flathub.config \
     vendor/nabu-droidspaces.config
 # arch/arm64/boot/dts-relative paths; prevents dtb.img from concatenating every qcom board.
-TARGET_KERNEL_DTB := qcom/sm8150-xiaomi-nabu.dtb
-TARGET_DTB_LIST_WILDCARD := qcom/sm8150-xiaomi-nabu
+# S107: the unified S102 DTB includes QTI Spectra camera, NPU and CDSP
+# coherence nodes required by the integrated kernel modules.
+TARGET_KERNEL_DTB := qcom/sm8150-xiaomi-nabu-s102.dtb
+TARGET_DTB_LIST_WILDCARD := qcom/sm8150-xiaomi-nabu-s102
 
 TARGET_KERNEL_NO_GCC := true
 

@@ -127,7 +127,7 @@ on post-fs
     # stock and new vendor blobs require, before any service loads it.
     mount none /vendor/lib64/libcdsprpc_nabu.so /vendor/lib64/libcdsprpc.so bind
     wait /dev/qseecom 5
-    insmod /vendor/etc/nabu/nabu_rpmb.ko
+    insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
     # Pre-mount RAM-only jail in init context (domain.te forbids vendor domains from mounting tmpfs).
     mkdir /mnt/vendor/nabu-tee-jail 0755 root root
