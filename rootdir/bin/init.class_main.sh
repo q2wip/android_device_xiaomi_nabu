@@ -39,9 +39,20 @@ case "$baseband" in
     "apq" | "sda" | "qcs" )
 #    setprop ro.vendor.radio.noril yes
     setprop ro.vendor.radio.noril true
-    stop ril-daemon
-    stop vendor.ril-daemon
-    stop vendor.qcrild
+    # RIL daemons only exist on builds that ship their binaries. On APQ
+    # images (no modem/RIL stack) these services are not defined in init;
+    # calling stop blindly makes init log "Could not find '<svc>' for
+    # ctl.stop" at every boot. init.svc.<name> is only set after a service
+    # has started, so gate the stops on the daemon executables instead.
+    if [ -x /vendor/bin/hw/rild ] || [ -x /vendor/bin/rild ] || \
+       [ -x /system/bin/rild ]; then
+        stop ril-daemon
+        stop vendor.ril-daemon
+    fi
+    if [ -x /vendor/bin/hw/qcrild ] || [ -x /vendor/bin/hw/qcrilNrd ] || \
+       [ -x /vendor/bin/qcrild ] || [ -x /vendor/bin/qcrilNrd ]; then
+        stop vendor.qcrild
+    fi
 esac
 
 case "$baseband" in
