@@ -525,6 +525,12 @@ PRODUCT_PACKAGES += \
     wpa_supplicant \
     wpa_supplicant.conf
 
+# Wi-Fi: S110-A8 prebuilt S102-final mainline libwifi-hal.so override.
+# Keep stock libwifi-hal target path and bind-mount the *_nabu library over it.
+PRODUCT_PACKAGES += \
+    libwifi-hal \
+    libwifi-hal_nabu
+
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
     $(LOCAL_PATH)/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \

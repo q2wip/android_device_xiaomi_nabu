@@ -187,3 +187,5 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.usb@1\.3-service\.nabu              u:object_r:hal_usb_default_exec:s0
 /vendor/lib(64)?/libcdsprpc_nabu\.so                                                   u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/libv4l2_codec2_(common|components|v4l2)(_nabu)?\.so                 u:object_r:same_process_hal_file:s0
+# S110-A8: mainline libwifi-hal prebuilt override (stock + *_nabu)
+/vendor/lib(64)?/libwifi-hal(_nabu)?\.so                                             u:object_r:same_process_hal_file:s0

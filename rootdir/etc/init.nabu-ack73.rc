@@ -131,6 +131,9 @@ on post-fs
     mount none /vendor/lib64/libv4l2_codec2_common_nabu.so /vendor/lib64/libv4l2_codec2_common.so bind
     mount none /vendor/lib64/libv4l2_codec2_components_nabu.so /vendor/lib64/libv4l2_codec2_components.so bind
     mount none /vendor/lib64/libv4l2_codec2_v4l2_nabu.so /vendor/lib64/libv4l2_codec2_v4l2.so bind
+    # S110-A8: prebuilt S102-final mainline libwifi-hal.so (S96 Error:-3
+    # demotion) over the stock library path before wifi-service starts.
+    mount none /vendor/lib64/libwifi-hal_nabu.so /vendor/lib64/libwifi-hal.so bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
