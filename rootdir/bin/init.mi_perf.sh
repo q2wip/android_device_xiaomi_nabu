@@ -13,7 +13,7 @@ function write_irq_affinity() {
 }
 
 # IRQ Tuning
-# kgsl_3d0_irq -> CPU 1
-# msm_drm -> CPU 2
-write_irq_affinity kgsl_3d0_irq 1
-write_irq_affinity msm_drm 2
+# gpu-irq (ex kgsl_3d0_irq) -> CPU 1
+# msm-kms (ex msm_drm) -> CPU 2
+write_irq_affinity gpu-irq 1
+write_irq_affinity msm-kms 2
