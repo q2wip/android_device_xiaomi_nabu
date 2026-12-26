@@ -257,6 +257,12 @@ WITH_DEXPREOPT_DEBUG_INFO := false
 # DRM, KGSL and ION which are not present in Linux 7.3.
 $(call inherit-product, device/xiaomi/nabu_ack73/display/display.mk)
 
+# Display: S110-A22 prebuilt S96 warn-once drm_hwcomposer service payload.
+# Installed in a unique /vendor/bin/drm_hwcomposer_s96 directory; init
+# post-fs-data bind-mounts that directory over the composer APEX bin/hw dir.
+PRODUCT_PACKAGES += \
+    drm_hwcomposer_s96_nabu
+
 # QTI display support libraries retained for remaining prebuilt consumers
 # (libvulkan is the generic Vulkan loader). They install no services or VINTF
 # fragments now that hwcomposer.qcom/gralloc.qcom are no longer built.

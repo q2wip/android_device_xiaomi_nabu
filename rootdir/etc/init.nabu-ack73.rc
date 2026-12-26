@@ -189,6 +189,16 @@ on post-fs && property:ro.boot.apex.early_adbd=true
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
 
 on post-fs-data
+    # S110-A22: composer is an APEX payload mounted by apexd in the default
+    # mount namespace after init switches namespaces. Bind a directory
+    # containing the S96 warn-once binary over the APEX bin/hw directory after
+    # apexd activation and before boot starts class hal. The APEX payload file
+    # itself is exec_type (mounton is neverallowed), while its bin/hw dir is
+    # vendor_file. enter_default_mount_ns is a no-op when already in default;
+    # wait is bounded (5 s) so a missing path cannot hang boot.
+    enter_default_mount_ns
+    wait /apex/com.android.hardware.graphics.composer/bin/hw/android.hardware.composer.hwc3-service.drm 5
+    mount none /vendor/bin/drm_hwcomposer_s96 /apex/com.android.hardware.graphics.composer/bin/hw bind
     wait_for_prop vendor.all.modules.done 1
 
 # Non-debug fallback path. init initializes sys.usb.configfs to 0 and the

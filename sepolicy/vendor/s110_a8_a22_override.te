@@ -1,0 +1,11 @@
+# ACK 7.3 S110: bind-mount overrides for A8 (libwifi-hal) and A22 (drm_hwcomposer).
+#
+# A8 labels both stock /vendor/lib64/libwifi-hal.so and the prebuilt
+# /vendor/lib64/libwifi-hal_nabu.so as same_process_hal_file, so the existing
+# `allow init same_process_hal_file:file mounton;` in init.te covers it.
+#
+# A22 bind-mounts the prebuilt directory /vendor/bin/drm_hwcomposer_s96 over
+# the composer APEX's /bin/hw directory (both labeled vendor_file). The APEX
+# payload executable itself is exec_type, which domain.te neverallows for
+# mounton; mounting the parent dir avoids touching that exec_type inode.
+allow init vendor_file:dir mounton;
