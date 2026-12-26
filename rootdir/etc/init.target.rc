@@ -28,17 +28,18 @@
 #
 
 on early-init
-    write /proc/sys/kernel/sched_boost 1
+    # ACK 7.3: kernel 7.3 has no /proc/sys/kernel/sched_boost or legacy
+    # schedtune controllers; scheduler boost/prefer-idle is handled by
+    # mainline uclamp (libprocessgroup profiles + PowerHAL/ADPF).
+    # Mainline DRM has no fb idle_state sysfs node; disable PowerHAL's
+    # display-idle probe so InteractionHandler uses the direct hint fallback.
+    setprop vendor.powerhal.disp.idle_support 0
     symlink /data/tombstones /tombstones
 
 on init
-    write /dev/stune/foreground/schedtune.sched_boost_no_override 1
-    write /dev/stune/top-app/schedtune.sched_boost_no_override 1
-    write /dev/stune/schedtune.colocate 0
-    write /dev/stune/background/schedtune.colocate 0
-    write /dev/stune/system-background/schedtune.colocate 0
-    write /dev/stune/foreground/schedtune.colocate 0
-    write /dev/stune/top-app/schedtune.colocate 1
+    # ACK 7.3: no CONFIG_SCHEDTUNE in kernel 7.3, so /dev/stune/schedtune.*
+    # nodes do not exist. Do not write them; cpuctl/uclamp profiles and
+    # PowerHAL manage effective boost/prefer-idle settings.
     write /sys/module/qpnp_rtc/parameters/poweron_alarm 1
     # ACK 7.3: mainline UFS platform path is soc@0/1d84000.ufshc.
     # Keep /dev/block/bootdevice alias for legacy stock vendor scripts.
@@ -291,11 +292,8 @@ service vendor.mdm_launcher /vendor/bin/sh /vendor/bin/init.mdm.sh
     disabled
     oneshot
 
-service vendor.energy-awareness /vendor/bin/energy-awareness
-    class main
-    user system
-    group system
-    oneshot
+# ACK 7.3: vendor.energy-awareness is 8976 legacy; /vendor/bin/energy-awareness
+# is not shipped. Definition removed to avoid boot-time "service not found".
 
 service panel-info-sh /system/vendor/bin/sh /vendor/etc/init.panel_info.sh
     class core
@@ -411,14 +409,9 @@ on post-fs-data
     chmod 0777 /sys/module/migt/parameters/fas_power_mod
     restorecon /sys/module/migt/parameters/fas_power_mod
 
-# for gts test
-on property:persist.sys.miui_optimization=false
-    write /dev/stune/top-app/schedtune.prefer_idle 1
-    write /dev/stune/top-app/schedtune.boost 100
-
-on property:persist.sys.miui_optimization=true
-    write /dev/stune/top-app/schedtune.prefer_idle 0
-    write /dev/stune/top-app/schedtune.boost 0
+# ACK 7.3: legacy MIUI schedtune.prefer_idle/boost writes removed; kernel 7.3
+# has no schedtune. The property is unused on crDroid; top-app scheduling is
+# managed by libprocessgroup cpuctl/uclamp profiles and PowerHAL ADPF.
 
 service mi-serial-sh /vendor/bin/init.mi.serial.sh
     class late_start
