@@ -1,0 +1,27 @@
+--- a/audio/aidl/default/alsa/ModuleAlsa.cpp
++++ b/audio/aidl/default/alsa/ModuleAlsa.cpp
+@@ -30,6 +30,7 @@
+ using aidl::android::media::audio::common::AudioChannelLayout;
+ using aidl::android::media::audio::common::AudioFormatType;
+ using aidl::android::media::audio::common::AudioPort;
++using aidl::android::media::audio::common::AudioPortExt;
+ using aidl::android::media::audio::common::AudioProfile;
+ 
+ namespace aidl::android::hardware::audio::core {
+@@ -37,6 +38,16 @@
+ ndk::ScopedAStatus ModuleAlsa::populateConnectedDevicePort(AudioPort* audioPort, int32_t) {
+     auto deviceProfile = alsa::getDeviceProfile(*audioPort);
+     if (!deviceProfile.has_value()) {
++        if (audioPort->ext.getTag() == AudioPortExt::Tag::device &&
++            audioPort->ext.get<AudioPortExt::Tag::device>().device.type.connection == "analog") {
++            // External analog devices (wired headset/headphones/headset mic) declared in
++            // audio_policy_configuration.xml carry an XML "id"/empty address, not the
++            // Tag::alsa address expected by getDeviceProfile(). Primary ALSA streams map
++            // them to card 0 device 0, so keep the static XML profiles instead of
++            // rejecting connectExternalDevice().
++            LOG(DEBUG) << __func__ << ": keep static profiles for analog port " << audioPort->id;
++            return ndk::ScopedAStatus::ok();
++        }
+         return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
+     }
+     auto proxy = alsa::readAlsaDeviceInfo(*deviceProfile);
