@@ -71,6 +71,11 @@ device/xiaomi/nabu_ack73/tools/build-images.sh
   现已纳入设备树 git 跟踪；`fastrpc/patches/` 保留两份源码补丁。
 - **RPMB/TEE**：`init.nabu-ack73.rc` 加载 in-tree
   `/vendor/lib/modules/nabu_rpmb.ko`。
+- **v4l2_codec2 预构建覆盖**：`v4l2_codec2/libv4l2_codec2_{common,components,v4l2}.so`
+  为 S102-final v6 已知可用库（含 S59/S60 修复与 S73/S75 补丁），安装为
+  `*_nabu.so` 后由 init `on post-fs` bind-mount 覆盖 stock 路径；无需依赖共享树
+  `external/v4l2_codec2` 的未提交状态即可构建 Iris Codec2 功能，哈希见
+  `v4l2_codec2/SHA256SUMS`。
 - **相机 HAL 开关**：`device.mk` 在 product 阶段默认
   `TARGET_USES_QTI_CAMERA_ISP ?= true`（`ro.hardware.camera=qcom`）；设
   `TARGET_USES_QTI_CAMERA_ISP=false` 回退 `camera.nabu`。
@@ -79,11 +84,12 @@ device/xiaomi/nabu_ack73/tools/build-images.sh
 
 `patches/shared-trees/` 归档了当前设备功能所需但不属于三仓的共享树补丁：
 
-- `external-v4l2_codec2-s73-s75.patch`：设备树 `iris-s73/codec2-v2.patch` +
-  `iris-s75/codec2.patch` 与当前共享树未提交三项修改（CPU_READ、GRALLOC
-  fallback、V4L2 queue order）的合并补丁；应用到干净的
-  `external/v4l2_codec2`（基线 `6685af1`）后再构建可复现 S75/S102 的
-  `libv4l2_codec2_{components,v4l2}.so`。
+- `external-v4l2_codec2-s73-s75.patch`：合并了 S59/S60 三项修改
+  （CPU_READ、GRALLOC fallback、V4L2 queue order）与 `iris-s73/codec2-v2.patch` +
+  `iris-s75/codec2.patch` 的源码补丁；S108 起常规构建默认使用
+  `v4l2_codec2/` 预构建覆盖，无需在共享树应用该补丁；只有需要从源码重新构建
+  这三个库时再应用到干净的 `external/v4l2_codec2`（基线 `6685af1`）并更新
+  预构建库与 `SHA256SUMS`。
 - `build-soong-lowmem.patch`：30 GiB 主机 Soong 低内存 workaround。
 - 内核 `qcom-iris.ko` 的 S73/S75 补丁已在集成内核树内（`iris-s75/` 仅存档）。
 

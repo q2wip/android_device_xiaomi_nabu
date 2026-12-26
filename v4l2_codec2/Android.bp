@@ -1,0 +1,70 @@
+// ACK 7.3 S108: prebuilt v4l2_codec2 override (S102-final v6 known-good libs).
+// Installs as libv4l2_codec2_*_nabu.so; init bind-mounts each over the stock
+// libv4l2_codec2_*.so path in on post-fs before the Codec2 service starts.
+// The binaries keep the stock SONAME/DT_NEEDED ABI and are tracked with
+// SHA256SUMS; source-level rebuild patches remain under patches/shared-trees/.
+cc_prebuilt_library_shared {
+    name: "libv4l2_codec2_common_nabu",
+    owner: "xiaomi",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libv4l2_codec2_common.so"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libv4l2_codec2_components_nabu",
+    owner: "xiaomi",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libv4l2_codec2_components.so"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libv4l2_codec2_v4l2_nabu",
+    owner: "xiaomi",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libv4l2_codec2_v4l2.so"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}

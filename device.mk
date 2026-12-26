@@ -372,6 +372,13 @@ PRODUCT_PACKAGES += \
     android.hardware.media.c2-service-v4l2 \
     libc2plugin_store
 
+# Media: S108 prebuilt v4l2_codec2 override (S102-final v6 known-good libs;
+# keeps S59/S60 fixes + S73/S75 patches independent of shared-tree state).
+PRODUCT_PACKAGES += \
+    libv4l2_codec2_common_nabu \
+    libv4l2_codec2_components_nabu \
+    libv4l2_codec2_v4l2_nabu
+
 # Media Configs
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/media/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \

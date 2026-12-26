@@ -126,6 +126,11 @@ on post-fs
     # S106: expose the mainline FastRPC lib at the stock SONAME path both
     # stock and new vendor blobs require, before any service loads it.
     mount none /vendor/lib64/libcdsprpc_nabu.so /vendor/lib64/libcdsprpc.so bind
+    # S108: prebuilt S102-final v6 v4l2_codec2 override (S59/S60 fixes +
+    # S73/S75 patches) over stock library paths before Codec2 starts.
+    mount none /vendor/lib64/libv4l2_codec2_common_nabu.so /vendor/lib64/libv4l2_codec2_common.so bind
+    mount none /vendor/lib64/libv4l2_codec2_components_nabu.so /vendor/lib64/libv4l2_codec2_components.so bind
+    mount none /vendor/lib64/libv4l2_codec2_v4l2_nabu.so /vendor/lib64/libv4l2_codec2_v4l2.so bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5

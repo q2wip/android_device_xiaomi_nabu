@@ -10,7 +10,9 @@ checkout.
 ## `external-v4l2_codec2-s73-s75.patch`
 
 Baseline: `external/v4l2_codec2` at `6685af1` ("Use the output pixel format
-requested by the decoder when available"). This combines:
+requested by the decoder when available"). Since S108, normal builds use the
+tracked prebuilt override under `v4l2_codec2/`; this patch is kept for source
+rebuilds when a codec issue requires changing the code. This combines:
 
 - `device/xiaomi/nabu_ack73/iris-s73/codec2-v2.patch` (AIDL bufferpool2
   metadata + Iris NV12 sizing/queue order);
