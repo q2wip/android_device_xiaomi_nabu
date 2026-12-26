@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: Apache-2.0
+// Ready-to-integrate Soong build blueprint for device/xiaomi/nabu_ack73/camera_gralloc_shim/
+
+cc_library_shared {
+    name: "libcamx_gralloc_shim",
+    vendor: true,
+    srcs: ["camx_gralloc_shim.c"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+    ],
+    shared_libs: [
+        "libcutils",
+        "libdl",
+        "liblog",
+    ],
+    header_libs: [
+        "libhardware_headers",
+        "libsystem_headers",
+    ],
+}

@@ -200,6 +200,7 @@ PRODUCT_PACKAGES += \
 # Camera
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider-service.lineage \
+    libcamx_gralloc_shim \
     camera.nabu
 
 ifeq ($(TARGET_USES_QTI_CAMERA_ISP),true)

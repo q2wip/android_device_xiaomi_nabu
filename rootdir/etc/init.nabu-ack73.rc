@@ -501,6 +501,7 @@ service vendor.camera.provider /vendor/bin/hw/android.hardware.camera.provider-s
     class hal
     user cameraserver
     group audio camera input drmrpc usb media
+    setenv LD_PRELOAD /vendor/lib64/libcamx_gralloc_shim.so
     ioprio rt 4
     capabilities SYS_NICE
     task_profiles CameraServiceCapacity MaxPerformance
