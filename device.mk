@@ -561,6 +561,7 @@ PRODUCT_PACKAGES += \
     init.insmod.qcom.cfg \
     init.insmod.touch.cfg \
     init.nabu-ack73.rc \
+    init.s110-audio-override.rc \
     init.nabu.remoteproc.sh \
     init.nabu.dsp-boot.sh \
     init.nabu.debug.sh \
