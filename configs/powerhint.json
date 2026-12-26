@@ -2,7 +2,6 @@
   "Nodes": [
     {
       "Name": "CPULittleClusterMaxFreq",
-      "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq",
       "Values": [
         "1785600",
         "1113600",
@@ -13,22 +12,34 @@
         "1555200"
       ],
       "DefaultIndex": 0,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "CPULittleClusterMinFreq",
-      "Path": "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
       "Values": [
         "1785600",
         "576000",
         "1113600"
       ],
       "DefaultIndex": 1,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "CPUBigClusterMaxFreq",
-      "Path": "/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq",
       "Values": [
         "2419200",
         "2016000",
@@ -40,11 +51,17 @@
         "2131200"
       ],
       "DefaultIndex": 0,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "CPUBigClusterMinFreq",
-      "Path": "/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq",
       "Values": [
         "2419200",
         "1497600",
@@ -53,11 +70,17 @@
         "1286400"
       ],
       "DefaultIndex": 3,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "CPUBigPlusClusterMaxFreq",
-      "Path": "/sys/devices/system/cpu/cpu7/cpufreq/scaling_max_freq",
       "Values": [
         "2841600",
         "2016000",
@@ -68,11 +91,17 @@
         "2534400"
       ],
       "DefaultIndex": 0,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu7/cpufreq/scaling_max_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "CPUBigPlusClusterMinFreq",
-      "Path": "/sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq",
       "Values": [
         "2841600",
         "1497600",
@@ -81,43 +110,69 @@
         "1286400"
       ],
       "DefaultIndex": 3,
-      "ResetOnInit": true
+      "ResetOnInit": true,
+      "Paths": [
+        "/sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq"
+      ],
+      "Truncate": true,
+      "HoldFd": false,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "PMQoSCpuDmaLatency",
-      "Path": "/dev/cpu_dma_latency",
       "Values": [
         "2c",
         "66"
       ],
-      "HoldFd": true
+      "HoldFd": true,
+      "Paths": [
+        "/dev/cpu_dma_latency"
+      ],
+      "DefaultIndex": 1,
+      "ResetOnInit": false,
+      "Truncate": true,
+      "WriteOnly": false,
+      "AllowFailure": false
     },
     {
       "Name": "PowerHALMainState",
-      "Path": "vendor.powerhal.state",
       "Values": [
         "SUSTAINED_PERFORMANCE",
         ""
       ],
-      "Type": "Property"
+      "Type": "Property",
+      "Paths": [
+        "vendor.powerhal.state"
+      ],
+      "DefaultIndex": 1,
+      "ResetOnInit": false
     },
     {
       "Name": "PowerHALAudioState",
-      "Path": "vendor.powerhal.audio",
       "Values": [
         "AUDIO_STREAMING_LOW_LATENCY",
         ""
       ],
-      "Type": "Property"
+      "Type": "Property",
+      "Paths": [
+        "vendor.powerhal.audio"
+      ],
+      "DefaultIndex": 1,
+      "ResetOnInit": false
     },
     {
       "Name": "PowerHALRenderingState",
-      "Path": "vendor.powerhal.rendering",
       "Values": [
         "EXPENSIVE_RENDERING",
         ""
       ],
-      "Type": "Property"
+      "Type": "Property",
+      "Paths": [
+        "vendor.powerhal.rendering"
+      ],
+      "DefaultIndex": 1,
+      "ResetOnInit": false
     }
   ],
   "Actions": [
@@ -348,6 +403,32 @@
       "Node": "CPUBigPlusClusterMaxFreq",
       "Duration": 3600000,
       "Value": "2534400"
+    }
+  ],
+  "AdpfConfig": [
+    {
+      "Name": "ADPF_DEFAULT",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 3.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 200,
+      "PID_I_High": 512,
+      "PID_I_Low": -120,
+      "PID_Do": 500.0,
+      "PID_Du": 0.0,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "UclampMin_On": true,
+      "UclampMin_Init": 100,
+      "UclampMin_LoadUp": 200,
+      "UclampMin_LoadReset": 300,
+      "UclampMin_High": 384,
+      "UclampMin_Low": 0,
+      "ReportingRateLimitNs": 16666666,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 10.0
     }
   ]
 }

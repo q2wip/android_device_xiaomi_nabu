@@ -28,7 +28,12 @@
 #
 
 on early-init
-    write /proc/sys/kernel/sched_boost 1
+    # ACK 7.3: kernel 7.3 has no /proc/sys/kernel/sched_boost or legacy
+    # schedtune controllers; scheduler boost/prefer-idle is handled by
+    # mainline uclamp (libprocessgroup profiles + PowerHAL/ADPF).
+    # Mainline DRM has no fb idle_state sysfs node; disable PowerHAL's
+    # display-idle probe so InteractionHandler uses the direct hint fallback.
+    setprop vendor.powerhal.disp.idle_support 0
     symlink /data/tombstones /tombstones
 
 on init
