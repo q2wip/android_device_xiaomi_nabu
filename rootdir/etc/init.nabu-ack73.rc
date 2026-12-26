@@ -131,6 +131,12 @@ on post-fs
     mount none /vendor/lib64/libv4l2_codec2_common_nabu.so /vendor/lib64/libv4l2_codec2_common.so bind
     mount none /vendor/lib64/libv4l2_codec2_components_nabu.so /vendor/lib64/libv4l2_codec2_components.so bind
     mount none /vendor/lib64/libv4l2_codec2_v4l2_nabu.so /vendor/lib64/libv4l2_codec2_v4l2.so bind
+    # S110-A8: prebuilt S102-final mainline libwifi-hal.so (S96 Error:-3
+    # demotion) over the stock library path before wifi-service starts.
+    mount none /vendor/lib64/libwifi-hal_nabu.so /vendor/lib64/libwifi-hal.so bind
+    # S110-Mesa: S96 HWUI wide-gamut FP16 libEGL_mesa.so over the stock EGL
+    # library before zygote/apps/surfaceflinger load it.
+    mount none /vendor/lib64/egl/libEGL_mesa_nabu.so /vendor/lib64/egl/libEGL_mesa.so bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
@@ -186,6 +192,16 @@ on post-fs && property:ro.boot.apex.early_adbd=true
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
 
 on post-fs-data
+    # S110-A22: composer is an APEX payload mounted by apexd in the default
+    # mount namespace after init switches namespaces. Bind a directory
+    # containing the S96 warn-once binary over the APEX bin/hw directory after
+    # apexd activation and before boot starts class hal. The APEX payload file
+    # itself is exec_type (mounton is neverallowed), while its bin/hw dir is
+    # vendor_file. enter_default_mount_ns is a no-op when already in default;
+    # wait is bounded (5 s) so a missing path cannot hang boot.
+    enter_default_mount_ns
+    wait /apex/com.android.hardware.graphics.composer/bin/hw/android.hardware.composer.hwc3-service.drm 5
+    mount none /vendor/bin/drm_hwcomposer_s96 /apex/com.android.hardware.graphics.composer/bin/hw bind
     wait_for_prop vendor.all.modules.done 1
 
 # Non-debug fallback path. init initializes sys.usb.configfs to 0 and the
