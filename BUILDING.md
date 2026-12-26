@@ -8,8 +8,8 @@
 
 | 仓库 | 放置路径 | 分支 / 提交 |
 |---|---|---|
-| 集成内核 | `kernel/xiaomi/nabu-7.3`（`BoardConfig.mk` 的 `TARGET_KERNEL_SOURCE`） | `m3-crdroid-integrated` @ `219da3263dac9ece950e321bf79722b39f23a9ce`（S106-A14） |
-| 设备树 | `device/xiaomi/nabu_ack73` | `main` @ S107 收尾提交（见 `git log`，含 `ac08fb6`/`4a6da9b` 与三仓收尾文件） |
+| 集成内核 | `kernel/xiaomi/nabu-7.3`（`BoardConfig.mk` 的 `TARGET_KERNEL_SOURCE`） | `m3-crdroid-integrated` @ `83338b47490ed1bbc37e0772dd4c2f5f4fc7d2fa`（S110 合并版；GitHub: `q2wip/kernel_xiaomi_nabu_ack73`） |
+| 设备树 | `device/xiaomi/nabu_ack73` | `main`（S110 合并 + Vulkan 1.3 声明；GitHub fork: `q2wip/android_device_xiaomi_nabu`，上游 `crdroidandroid/android_device_xiaomi_nabu` `17.0`） |
 | Vendor | `vendor/xiaomi/nabu` | crdroid-gitlab `17.0` @ `630b7394da94cbf9d61d959fa4d2be338ffb58d3` |
 
 完整 crDroid/A17 源码树需先按常规准备好（`lunch lineage_nabu_ack73-cp2a-userdebug`）。
@@ -21,6 +21,12 @@ ln -s /path/to/integrated-kernel kernel/xiaomi/nabu-7.3
 ```
 
 `crdroid.dependencies` 不再引用默认 4.14 `kernel/xiaomi/nabu`；该 4.14 树与本产品无关。
+
+已发布仓库：
+
+- 设备树 fork：<https://github.com/q2wip/android_device_xiaomi_nabu>（`main`，基于上游 `crdroidandroid/android_device_xiaomi_nabu` `17.0` 逐提交叠加）
+- 集成内核：<https://github.com/q2wip/kernel_xiaomi_nabu_ack73>（`m3-crdroid-integrated`）
+- Vendor 继续使用 crDroid GitLab 上游 `crdroidandroid/proprietary_vendor_xiaomi_nabu` @ `17.0`，不另存副本
 
 ## 构建主机依赖
 
