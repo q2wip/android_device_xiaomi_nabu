@@ -2269,8 +2269,8 @@ case "$target" in
             # cpuset settings
             echo 0-3 > /dev/cpuset/background/cpus
             echo 0-3 > /dev/cpuset/system-background/cpus
-            # choose idle CPU for top app tasks
-            echo 1 > /dev/stune/top-app/schedtune.prefer_idle
+            # ACK 7.3: no schedtune; top-app prefer-idle is handled by
+            # cpuctl cpu.uclamp.latency_sensitive (task profiles/PowerHAL).
 
             # re-enable thermal & BCL core_control now
             echo 1 > /sys/module/msm_thermal/core_control/enabled
