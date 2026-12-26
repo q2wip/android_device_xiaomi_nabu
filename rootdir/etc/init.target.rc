@@ -292,11 +292,8 @@ service vendor.mdm_launcher /vendor/bin/sh /vendor/bin/init.mdm.sh
     disabled
     oneshot
 
-service vendor.energy-awareness /vendor/bin/energy-awareness
-    class main
-    user system
-    group system
-    oneshot
+# ACK 7.3: vendor.energy-awareness is 8976 legacy; /vendor/bin/energy-awareness
+# is not shipped. Definition removed to avoid boot-time "service not found".
 
 service panel-info-sh /system/vendor/bin/sh /vendor/etc/init.panel_info.sh
     class core
