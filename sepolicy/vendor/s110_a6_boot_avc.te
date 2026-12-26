@@ -1,0 +1,39 @@
+# ACK 7.3 S110-A6: minimal rules for S109 boot-time AVC gaps, plus current-boot
+# /dev scans. Each allow matches an observed S109 or current-boot AVC record.
+
+# hal_usb_default (usb@1.3-service) reads
+# .../pm8150b-charger/online, labeled vendor_sysfs_battery_supply by S102 genfs.
+allow hal_usb_default vendor_sysfs_battery_supply:dir search;
+allow hal_usb_default vendor_sysfs_battery_supply:file { open read };
+
+# hal_power_default (libperfmgr) probes /sys/devices/platform/soc@0/2c00000.gpu
+# (and drm/card0 under it), labeled sysfs_gpu; only directory search is denied.
+allow hal_power_default sysfs_gpu:dir search;
+
+# vendor_hal_neuralnetworks_default scans /dev (opendir/readdir + inotify watch).
+# /dev is a tmpfs labeled device:dir; /dev/msm_npu keeps vendor_npu_device.
+allow vendor_hal_neuralnetworks_default device:dir { open read watch };
+
+# /dev/fastrpc-adsp and /dev/fastrpc-sdsp are labeled vendor_dsp_device by S102
+# file_contexts; camera provider and NN HAL only stat() them during probe.
+allow { hal_camera_default vendor_hal_neuralnetworks_default } vendor_dsp_device:chr_file getattr;
+
+# Camera provider stats /dev/dri/card1 (graphics_device) during DRM probe.
+allow hal_camera_default graphics_device:chr_file getattr;
+
+# vold coldboot writes "add" to sysfs uevent nodes; the mainline UFS host subtree
+# (/sys/devices/platform/soc@0/1d84000.ufshc) is labeled vendor_sysfs_scsi_host
+# since S102, so vold existing sysfs_type read allowance lacks only write.
+allow vold vendor_sysfs_scsi_host:file write;
+
+# QTI CamX libs (libcamxstatscore.so, camera.qcom.so, stats components) call
+# libcutils property_list() -> __system_property_foreach(), which tries to
+# open/map every /dev/__properties__/u:object_r:*_prop:s0 context file. Most
+# target types are system internal/restricted property types that a vendor
+# domain must not read (system/sepolicy/private/property.te neverallows); no
+# broad property allow is added. bionic ContextsSplit::ForEach() skips
+# inaccessible contexts via CheckAccess()/access(R_OK), so this is benign
+# enumeration noise. dontaudit only silences the audit flood; camera vendor
+# properties are already mapped to vendor_camera_prop/camera2_extensions_prop
+# and allowed via existing set_prop/get_prop rules.
+dontaudit hal_camera_default property_type:file { getattr open map };
