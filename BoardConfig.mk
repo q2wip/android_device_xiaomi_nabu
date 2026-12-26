@@ -77,7 +77,8 @@ USE_CUSTOM_AUDIO_POLICY := 1
 # Camera
 TARGET_USES_QTI_CAMERA_DEVICE := true
 # Set true when building with ACK 7.3 QTI Spectra ISP kernel + gralloc bridge
-TARGET_USES_QTI_CAMERA_ISP ?= false
+# Default true for the S102-final integration; set false to fall back to camera.nabu.
+TARGET_USES_QTI_CAMERA_ISP ?= true
 
 # Display
 TARGET_SCREEN_DENSITY := 340
