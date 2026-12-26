@@ -198,6 +198,11 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.btconfigstore@2.0.vendor
 
 # Camera
+# BoardConfig.mk is evaluated after device.mk in the Android build, so the
+# default for this product-phase branch must be set here; override with
+# TARGET_USES_QTI_CAMERA_ISP=false to fall back to camera.nabu.
+TARGET_USES_QTI_CAMERA_ISP ?= true
+
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider-service.lineage \
     libcamx_gralloc_shim \
