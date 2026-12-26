@@ -9,7 +9,9 @@ prebuilt `libcdsprpc` module (which uses the downstream 4.14
 `cee3789f0dad7238908acf3c6fded7d17a71ba6a`) for the mainline
 `/dev/fastrpc-cdsp` + `/dev/dma_heap/system` UAPI.
 
-The binary `fastrpc/libcdsprpc.so` is not tracked in git. Stage it with:
+The production binary `fastrpc/libcdsprpc.so` is tracked in git since S107
+(SHA-256 recorded in `fastrpc/SHA256SUMS`). To rebuild it from source, the
+historical staging helper can still be used:
 
 ```sh
 reports/bringup/runtime/S7/S101-npu-reuse/device/fastrpc/stage-fastrpc-lib.sh \
@@ -35,5 +37,5 @@ archived under `fastrpc/patches/`:
 - `0002-rpcmem-init-refcount.patch` — reference-count `rpcmem_init/deinit` so
   repeated init/deinit from multiple libraries does not close shared fds.
 
-`libcdsprpc.so` remains intentionally untracked; stage the production binary
-at `fastrpc/libcdsprpc.so` before building.
+`fastrpc/libcdsprpc.so` is tracked in this repository since S107; verify it
+with `(cd fastrpc && sha256sum -c SHA256SUMS)` before building.

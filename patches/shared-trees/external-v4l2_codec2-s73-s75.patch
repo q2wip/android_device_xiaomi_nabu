@@ -1,0 +1,187 @@
+--- a/common/EncodeHelpers.cpp
++++ b/common/EncodeHelpers.cpp
+@@ -78,6 +78,8 @@
+         return V4L2_MPEG_VIDEO_H264_LEVEL_5_0;
+     case C2Config::LEVEL_AVC_5_1:
+         return V4L2_MPEG_VIDEO_H264_LEVEL_5_1;
++    case C2Config::LEVEL_AVC_5_2:
++        return V4L2_MPEG_VIDEO_H264_LEVEL_5_2;
+     default:
+         ALOGE("Unrecognizable C2 level (value = 0x%x)...", level);
+         return 0;
+--- a/components/EncodeInterface.cpp
++++ b/components/EncodeInterface.cpp
+@@ -38,9 +38,8 @@
+ // The default output bitrate in bits per second. Use the max bitrate of AVC Level1.0 as default.
+ constexpr uint32_t kDefaultBitrate = 64000;
+ 
+-// The maximal output bitrate in bits per second. It's the max bitrate of AVC Level4.1.
+-// TODO: increase this in the future for supporting higher level/resolution encoding.
+-constexpr uint32_t kMaxBitrate = 50000000;
++// Nabu AVC encoder bitrate ceiling, in bits per second.
++constexpr uint32_t kMaxAvcBitrate = 160000000;
+ }  // namespace
+ 
+ //static
+@@ -238,7 +237,7 @@
+ 
+     addParameter(DefineParam(mBitrate, C2_PARAMKEY_BITRATE)
+                          .withDefault(new C2StreamBitrateInfo::output(0u, kDefaultBitrate))
+-                         .withFields({C2F(mBitrate, value).inRange(0, kMaxBitrate)})
++                         .withFields({C2F(mBitrate, value).inRange(0, caps.codec == VideoCodec::H264 ? kMaxAvcBitrate : 50000000u)})
+                          .withSetter(Setter<decltype(*mBitrate)>::StrictValueWithNoDeps)
+                          .build());
+ 
+@@ -271,7 +270,8 @@
+                                                  C2Config::LEVEL_AVC_3, C2Config::LEVEL_AVC_3_1,
+                                                  C2Config::LEVEL_AVC_3_2, C2Config::LEVEL_AVC_4,
+                                                  C2Config::LEVEL_AVC_4_1, C2Config::LEVEL_AVC_4_2,
+-                                                 C2Config::LEVEL_AVC_5, C2Config::LEVEL_AVC_5_1})})
++                                                 C2Config::LEVEL_AVC_5, C2Config::LEVEL_AVC_5_1,
++                                                 C2Config::LEVEL_AVC_5_2})})
+                         .withSetter(H264ProfileLevelSetter, mInputVisibleSize, mFrameRate, mBitrate)
+                         .build());
+     } else if (caps.codec == VideoCodec::VP8) {
+@@ -316,7 +316,7 @@
+ 
+     addParameter(DefineParam(mInputMemoryUsage, C2_PARAMKEY_INPUT_STREAM_USAGE)
+                          .withConstValue(new C2StreamUsageTuning::input(
+-                                 0u, static_cast<uint64_t>(BufferUsage::VIDEO_ENCODER)))
++                                 0u, static_cast<uint64_t>(BufferUsage::VIDEO_ENCODER) | C2MemoryUsage::CPU_READ))
+                          .build());
+ 
+     addParameter(
+--- a/components/VideoFramePool.cpp
++++ b/components/VideoFramePool.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include <C2BlockInternal.h>
+ #include <bufferpool/BufferPoolTypes.h>
++#include <bufferpool2/BufferPoolTypes.h>
+ 
+ #include <android/hardware_buffer.h>
+ #include <android/hardware/graphics/common/1.0/types.h>
+@@ -74,7 +75,21 @@
+     case V4L2AllocatorId::SECURE_LINEAR: {
+         std::shared_ptr<_C2BlockPoolData> blockPoolData =
+                 _C2BlockFactory::GetGraphicBlockPoolData(block);
+-        if (blockPoolData->getType() != _C2BlockPoolData::TYPE_BUFFERPOOL) {
++        if (!blockPoolData && blockPool.getAllocatorId() == C2PlatformAllocatorStore::GRALLOC) {
++            const auto *handle = block.handle();
++            if (!handle || handle->numFds < 1) return std::nullopt;
++            return android::getDmabufId(handle->data[0]);
++        }
++        // AIDL pools have their own metadata and GetBufferPoolData overload.
++        if (blockPoolData && blockPoolData->getType() == _C2BlockPoolData::TYPE_BUFFERPOOL2) {
++            std::shared_ptr<::aidl::android::hardware::media::bufferpool2::BufferPoolData> data;
++            if (!_C2BlockFactory::GetBufferPoolData(blockPoolData, &data) || !data) {
++                ALOGE("AIDL buffer pool metadata unavailable");
++                return std::nullopt;
++            }
++            return data->mId;
++        }
++        if (!blockPoolData || blockPoolData->getType() != _C2BlockPoolData::TYPE_BUFFERPOOL) {
+             ALOGE("Obtained C2GraphicBlock is not bufferpool-backed.");
+             return std::nullopt;
+         }
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -8,6 +8,7 @@
+ #include <v4l2_codec2/v4l2/V4L2Encoder.h>
+ 
+ #include <stdint.h>
++#include <algorithm>
+ #include <optional>
+ #include <vector>
+ 
+@@ -323,7 +324,29 @@
+     }
+     mKeyFrameCounter = (mKeyFrameCounter + 1) % mKeyFramePeriod;
+ 
+-    // Enqueue the input frame in the V4L2 device.
++    const bool startingStreaming = !mInputQueue->isStreaming();
++
++    // Queue capture buffers before starting streaming. The Iris encoder queues deferred
++    // buffers when the second queue starts; making the bitstream buffers visible first avoids
++    // submitting an input frame before the firmware has a destination buffer.
++    if (startingStreaming) {
++        ALOG_ASSERT(!mOutputQueue->isStreaming());
++        while (mOutputQueue->freeBuffersCount() > 0) {
++            if (!enqueueOutputBuffer()) return;
++        }
++    }
++
++    // Start streaming and polling on the input and output queue if required.
++    if (startingStreaming) {
++        if (!mOutputQueue->streamon() || !mInputQueue->streamon()) {
++            ALOGE("Failed to start streaming on input and output queue");
++            onError();
++            return;
++        }
++        startDevicePoll();
++    }
++
++    // Enqueue the input frame after the capture queue is streaming and has buffers queued.
+     uint64_t index = encodeRequest.video_frame->index();
+     uint64_t timestamp = encodeRequest.video_frame->timestamp();
+     bool end_of_stream = encodeRequest.end_of_stream;
+@@ -334,22 +357,6 @@
+         return;
+     }
+     mEncodeRequests.pop();
+-
+-    // Start streaming and polling on the input and output queue if required.
+-    if (!mInputQueue->isStreaming()) {
+-        ALOG_ASSERT(!mOutputQueue->isStreaming());
+-        if (!mOutputQueue->streamon() || !mInputQueue->streamon()) {
+-            ALOGE("Failed to start streaming on input and output queue");
+-            onError();
+-            return;
+-        }
+-        startDevicePoll();
+-    }
+-
+-    // Queue buffers on output queue. These buffers will be used to store the encoded bitstream.
+-    while (mOutputQueue->freeBuffersCount() > 0) {
+-        if (!enqueueOutputBuffer()) return;
+-    }
+ 
+     // Drain the encoder if requested.
+     if (end_of_stream) {
+@@ -505,7 +512,13 @@
+ 
+     // Calculate the input coded size from the format.
+     // TODO(dstaessens): How is this different from mInputLayout->coded_size()?
+-    mInputCodedSize = V4L2Device::allocatedSizeFromV4L2Format(*format);
++    // A page-rounded sizeimage includes tail padding, not extra Y rows.
++    // Let minigbm place UV using the negotiated NV12 height.
++    if (!mInputLayout->mMultiPlanar && mInputLayout->mFormat == VideoPixelFormat::NV12) {
++        mInputCodedSize = mInputLayout->mCodedSize;
++    } else {
++        mInputCodedSize = V4L2Device::allocatedSizeFromV4L2Format(*format);
++    }
+ 
+     // Configuring the input format might cause the output buffer size to change.
+     auto outputFormat = mOutputQueue->getFormat();
+@@ -796,7 +809,20 @@
+         buffer->setPlaneDataOffset(0, planes[0].mOffset);
+         bytesUsed += planes[0].mOffset;
+         // Workaround: filling length should not be needed. This is a bug of videobuf2 library.
+-        buffer->setPlaneSize(0, bytesUsed);
++        // Iris rounds single-plane NV12 sizeimage up to a page. Keep the
++        // payload separate. vb2 checks the capacity against the imported fd.
++        size_t capacity = bytesUsed;
++        if (format == VideoPixelFormat::NV12) {
++            capacity = std::max<size_t>(capacity, mInputLayout->mPlanes[0].mSize);
++            if (index == 0) {
++                ALOGI("Iris NV12 coded=%dx%d stride=%u offset=%zu uv=%zu length=%zu used=%zu",
++                      mInputLayout->mCodedSize.width, mInputLayout->mCodedSize.height,
++                      static_cast<unsigned>(mInputLayout->mPlanes[0].mStride),
++                      static_cast<size_t>(planes[0].mOffset), static_cast<size_t>(planes[1].mOffset),
++                      capacity, bytesUsed);
++            }
++        }
++        buffer->setPlaneSize(0, capacity);
+         buffer->setPlaneBytesUsed(0, bytesUsed);
+         // We only have one memory plane so we shall submit only one FD. The others are duplicates
+         // of the first one anyway.

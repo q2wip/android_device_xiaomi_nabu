@@ -1,0 +1,24 @@
+diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
+index 335d3d8f2..78a734f28 100644
+--- a/cmd/soong_build/main.go
++++ b/cmd/soong_build/main.go
+@@ -22,6 +22,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"runtime"
++	"runtime/debug"
+ 	"strings"
+ 	"time"
+ 
+@@ -314,6 +315,11 @@ func parseAvailableEnv() map[string]string {
+ }
+ 
+ func main() {
++	// Local workaround for low-RAM build hosts: keep the Go heap tight so the
++	// Soong analysis phase does not OOM (J607F/A17 peaks >25GiB RSS on 30GiB).
++	debug.SetGCPercent(20)
++	debug.SetMemoryLimit(20 << 30)
++
+ 	flag.Parse()
+ 
+ 	if cmdlineArgs.Memprofile == "" {

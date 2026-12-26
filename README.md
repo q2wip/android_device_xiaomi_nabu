@@ -20,3 +20,8 @@ Display | IPS LCD, 1B colors, 120Hz, HDR10, Dolby Vision
 ## Device picture
 
 ![Xiaomi Mi Pad 5](https://cdn.cnbj0.fds.api.mi-img.com/b2c-shopapi-pms/pms_1628600350.1553788.png "Xiaomi Mi Pad 5")
+
+## S107 三仓可复现构建与 S106 后续修复
+
+- 构建步骤、三仓固定版本、共享树补丁与 KernelSU/FastRPC 归档见 [BUILDING.md](BUILDING.md)。
+- S107 修复 unified S102 DTB 选择、`ro.hardware.camera=qcom` 产品阶段开关、in-tree `nabu_rpmb.ko` 路径，并在全量刷入后验证 A12/A13/A14 与 FastRPC/USB；报告见本地 `reports/bringup/runtime/S7/S107/REPORT.md`。
