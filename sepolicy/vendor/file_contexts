@@ -138,6 +138,8 @@
 /vendor/lib(64)?/android\.hardware\.graphics\.allocator@[0-9.]+\.so                                u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/libaconfig_storage_read_api_cc\.so                                                u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/hw/vulkan\.freedreno\.so                                                          u:object_r:same_process_hal_file:s0
+# ACK 7.3 S110-A6: Mesa gallium DRI driver mapped by SF/bootanim/zygote
+/vendor/lib(64)?/libgallium_dri\.so                                                                u:object_r:same_process_hal_file:s0
 
 # DSP/runtime shadow data trees
 /data/vendor/hexagonrpcd-root(/.*)?                                                                u:object_r:vendor_nabu_dsp_data_file:s0
