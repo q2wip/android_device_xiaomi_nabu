@@ -118,6 +118,8 @@
 /vendor/bin/nabu-rtc-set                                                                           u:object_r:vendor_qti_init_shell_exec:s0
 /vendor/bin/init\.nabu\.dsp-boot\.sh                                                               u:object_r:vendor_qti_init_shell_exec:s0
 /vendor/bin/init\.nabu\.debug\.sh                                                                  u:object_r:vendor_qti_init_shell_exec:s0
+# ACK 7.3 S110-A6: init.mi_perf.rc execs this as vendor_qti_init_shell (S109 entrypoint AVC)
+/vendor/bin/init\.mi_perf\.sh                                                                      u:object_r:vendor_qti_init_shell_exec:s0
 /vendor/bin/rmtfs                                                                                  u:object_r:vendor_qti_init_shell_exec:s0
 /vendor/bin/tqftpserv                                                                              u:object_r:vendor_qti_init_shell_exec:s0
 /vendor/bin/hexagonrpcd                                                                            u:object_r:vendor_qti_init_shell_exec:s0
