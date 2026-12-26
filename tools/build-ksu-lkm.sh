@@ -72,7 +72,8 @@ clang -Wl,-rpath,"$BASE/prebuilts/kernel-build-tools/linux-x86/lib64" -L "$BASE/
 cp -a "$KSU_SRC/kernel" "$D/kernel"
 cp -a "$KSU_SRC/uapi" "$D/uapi"
 cd "$D/kernel"
-make KDIR="$KOUT" clean
+make KDIR="$KOUT" clean >/dev/null 2>&1 || true
+rm -f check_symbol
 make KDIR="$KOUT" -j8
 
 cp kernelsu.ko "$KO_DIR/kernelsu-nabu-$REL.ko"
