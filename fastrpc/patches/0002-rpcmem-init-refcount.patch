@@ -1,0 +1,77 @@
+--- /tmp/s101-fastrpc/main-v1.0.10/src/src/rpcmem_linux.c	2026-11-29 22:59:15.000000000 +0800
++++ /tmp/s102-a11/src-prod/src/rpcmem_linux.c	2026-12-26 04:34:07.828363576 +0800
+@@ -72,7 +72,8 @@
+ static int dmafd = -1;
+ static int rpcfd = -1;
+ static QList rpclst;
+-static pthread_mutex_t rpcmt;
++static pthread_mutex_t rpcmt = PTHREAD_MUTEX_INITIALIZER;
++static int rpcmem_refcnt = 0;
+ struct rpc_info {
+   QNode qn;
+   void *buf;
+@@ -84,37 +85,42 @@
+ 
+ 
+ void rpcmem_init() {
+-  QList_Ctor(&rpclst);
+-  pthread_mutex_init(&rpcmt, 0);
+   pthread_mutex_lock(&rpcmt);
+-
+-  dmafd = open(DMA_HEAP_NAME, O_RDONLY | O_CLOEXEC);
+-  if (dmafd < 0) {
+-    FARF(ALWAYS, "Warning %d: Unable to open %s, falling back to fastrpc ioctl\n", errno, DMA_HEAP_NAME);
+-    /*
+-     * Application should link proper library as DEFAULT_DOMAIN_ID
+-     * is used to open rpc device node and not the uri passed by
+-     * user.
+-     */
+-    rpcfd = open_device_node(DEFAULT_DOMAIN_ID);
+-    if (rpcfd < 0)
+-      FARF(ALWAYS, "Warning %d: Unable to open fastrpc dev node for domain: %d\n", errno, DEFAULT_DOMAIN_ID);
++  if (rpcmem_refcnt == 0) {
++    QList_Ctor(&rpclst);
++    dmafd = open(DMA_HEAP_NAME, O_RDONLY | O_CLOEXEC);
++    if (dmafd < 0) {
++      FARF(ALWAYS, "Warning %d: Unable to open %s, falling back to fastrpc ioctl\n", errno, DMA_HEAP_NAME);
++      /*
++       * Application should link proper library as DEFAULT_DOMAIN_ID
++       * is used to open rpc device node and not the uri passed by
++       * user.
++       */
++      rpcfd = open_device_node(DEFAULT_DOMAIN_ID);
++      if (rpcfd < 0)
++        FARF(ALWAYS, "Warning %d: Unable to open fastrpc dev node for domain: %d\n", errno, DEFAULT_DOMAIN_ID);
++    }
+   }
++  rpcmem_refcnt++;
+   pthread_mutex_unlock(&rpcmt);
+ }
+ 
+ void rpcmem_deinit() {
+   pthread_mutex_lock(&rpcmt);
+-  if (dmafd != -1) {
+-    close(dmafd);
+-    dmafd = -1;
+-  }
+-  if (rpcfd != -1) {
+-    close(rpcfd);
+-    rpcfd = -1;
++  if (rpcmem_refcnt > 0) {
++    rpcmem_refcnt--;
++    if (rpcmem_refcnt == 0) {
++      if (dmafd != -1) {
++        close(dmafd);
++        dmafd = -1;
++      }
++      if (rpcfd != -1) {
++        close(rpcfd);
++        rpcfd = -1;
++      }
++    }
+   }
+   pthread_mutex_unlock(&rpcmt);
+-  pthread_mutex_destroy(&rpcmt);
+ }
+ 
+ int rpcmem_to_fd_internal(void *po) {

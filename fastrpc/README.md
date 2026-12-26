@@ -19,3 +19,18 @@ reports/bringup/runtime/S7/S101-npu-reuse/device/fastrpc/stage-fastrpc-lib.sh \
 `nabu-vendor-ack73.mk` no longer lists the stock `libcdsprpc`. Other vendor
 blobs that declare `shared_libs: ["libcdsprpc"]` (libhta, HVX/SNPE) are
 resolved to the new file because it has the same SONAME and install path.
+
+## S102-A11 production build (2026-12-26)
+
+The S102-final v6 vendor image ships the restricted-export stripped build
+(457,928 B, SHA-256 `2de10c73a2952b3f75f2a56e802c7f0597e908c75859e610a6471ee7023b2482`),
+built from the same `qualcomm/fastrpc` `v1.0.10` source plus the two patches
+archived under `fastrpc/patches/`:
+
+- `0001-fastrpc-dmabuf-sync.patch` — flush/invalidate DMA-BUF arguments around
+  `remote_handle_invoke_domain` (required on non-coherent CDSP SMMU).
+- `0002-rpcmem-init-refcount.patch` — reference-count `rpcmem_init/deinit` so
+  repeated init/deinit from multiple libraries does not close shared fds.
+
+`libcdsprpc.so` remains intentionally untracked; stage the production binary
+at `fastrpc/libcdsprpc.so` before building.

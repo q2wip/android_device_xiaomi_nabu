@@ -1,0 +1,59 @@
+--- /tmp/s101-fastrpc/main-v1.0.10/src/src/fastrpc_apps_user.c	2026-11-29 22:59:15.000000000 +0800
++++ /tmp/s102-a11/src-prod/src/fastrpc_apps_user.c	2026-12-26 04:34:07.828188529 +0800
+@@ -27,6 +27,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <sys/ioctl.h>
++#include <linux/dma-buf.h>
+ #include <sys/stat.h>
+ #include <sys/time.h>
+ #include <sys/types.h>
+@@ -1451,6 +1452,31 @@
+   }
+ }
+ 
++static void fastrpc_sync_invoke_dmabufs(struct fastrpc_invoke_args *args,
++                                        int total, uint64_t sync_flags) {
++#ifdef DMA_BUF_IOCTL_SYNC
++  struct dma_buf_sync sync = { .flags = sync_flags };
++  int saved_errno = errno;
++  int i;
++  if (!args)
++    return;
++  for (i = 0; i < total; i++) {
++    int fd = args[i].fd;
++    if (fd >= 0) {
++      int rc;
++      do {
++        rc = ioctl(fd, DMA_BUF_IOCTL_SYNC, &sync);
++      } while (rc < 0 && errno == EINTR);
++    }
++  }
++  errno = saved_errno;
++#else
++  (void)args;
++  (void)total;
++  (void)sync_flags;
++#endif
++}
++
+ int remote_handle_invoke_domain(int domain, remote_handle handle,
+                                 uint32_t sc, remote_arg *pra) {
+   int dev, total, bufs, handles, i, nErr = 0, wake_lock = 0, rpc_timeout = 0;
+@@ -1620,12 +1646,16 @@
+     fastrpc_wake_unlock();
+     wake_lock = 0;
+   }
++  // Flush cached DMA-BUF arguments before DSP access (safe no-op on dma-coherent DT, required on non-coherent).
++  fastrpc_sync_invoke_dmabufs(get_args(), total, DMA_BUF_SYNC_END | DMA_BUF_SYNC_RW);
+   // Macros are initializing and destroying pfds and pattrs.
+   nErr = ioctl_invoke(dev, req, handle, sc, get_args(), pfds, pattrs,
+                       crc_remote, perf_kernel, perf_dsp);
+   if (nErr) {
+     nErr = convert_kernel_to_user_error(nErr, errno);
+   }
++  // Invalidate cached DMA-BUF arguments after DSP writes.
++  fastrpc_sync_invoke_dmabufs(get_args(), total, DMA_BUF_SYNC_START | DMA_BUF_SYNC_RW);
+ 
+   if (hlist_lookup(domain)->wake_lock_enable) {
+     if (!fastrpc_wake_lock())
