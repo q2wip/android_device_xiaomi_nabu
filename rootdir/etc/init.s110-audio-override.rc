@@ -1,0 +1,20 @@
+# S110 A17: no-op service definitions for legacy audio service names that AOSP
+# /system/etc/init/audioserver.rc starts unconditionally:
+#   vendor.audio-hal-4-0-msd : MSD HIDL insert HAL (absent; A17 uses the AIDL
+#                              audio.core/effect HALs via vendor.audio-hal-aidl)
+#   audio_proxy_service      : stock QTI audio proxy (no binary and no rc on ACK 7.3)
+# Defining disabled oneshot no-ops lets the explicit "start" commands succeed
+# and exit 0 instead of logging "service ... not found". vendor.audio-hal is
+# already overridden as a no-op in init.qcom.rc; vendor.audio-hal-aidl and
+# vendor.audio-effect-hal-aidl are untouched.
+service vendor.audio-hal-4-0-msd /system/bin/true
+    user root
+    group root
+    disabled
+    oneshot
+
+service audio_proxy_service /system/bin/true
+    user root
+    group root
+    disabled
+    oneshot

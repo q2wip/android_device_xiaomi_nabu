@@ -33,6 +33,7 @@ import /vendor/etc/init/hw/init.nabu-ack73.rc
 import /vendor/etc/init/hw/init.target.rc
 import /vendor/etc/init/hw/init.xiaomi.rc
 import /vendor/etc/init/hw/init.mi_perf.rc
+import /vendor/etc/init/hw/init.s110-audio-override.rc
 
 on early-init
   # create symlink for vendor mount points
