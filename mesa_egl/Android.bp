@@ -1,0 +1,28 @@
+// ACK 7.3 S110-Mesa: prebuilt S96 HWUI wide-gamut FP16 libEGL_mesa.so.
+// Installs as /vendor/lib64/egl/libEGL_mesa_nabu.so; init post-fs bind-mounts
+// it over stock /vendor/lib64/egl/libEGL_mesa.so before zygote/apps start.
+// The binary keeps the stock SONAME/DT_NEEDED/exported-symbol ABI and is
+// tracked with SHA256SUMS; source-level S96 patch 0003 is archived in
+// reports/bringup/runtime/S7/S96-display-wifi/.
+cc_prebuilt_library_shared {
+    name: "libEGL_mesa_nabu",
+    owner: "xiaomi",
+    relative_install_path: "egl",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libEGL_mesa.so"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}

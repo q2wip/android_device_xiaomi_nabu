@@ -263,6 +263,11 @@ $(call inherit-product, device/xiaomi/nabu_ack73/display/display.mk)
 PRODUCT_PACKAGES += \
     drm_hwcomposer_s96_nabu
 
+# Display: S110-Mesa prebuilt S96 HWUI wide-gamut FP16 libEGL_mesa.so override
+# (installed as *_nabu in lib64/egl; init post-fs bind-mounts over stock EGL).
+PRODUCT_PACKAGES += \
+    libEGL_mesa_nabu
+
 # QTI display support libraries retained for remaining prebuilt consumers
 # (libvulkan is the generic Vulkan loader). They install no services or VINTF
 # fragments now that hwcomposer.qcom/gralloc.qcom are no longer built.

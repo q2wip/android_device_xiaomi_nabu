@@ -134,6 +134,9 @@ on post-fs
     # S110-A8: prebuilt S102-final mainline libwifi-hal.so (S96 Error:-3
     # demotion) over the stock library path before wifi-service starts.
     mount none /vendor/lib64/libwifi-hal_nabu.so /vendor/lib64/libwifi-hal.so bind
+    # S110-Mesa: S96 HWUI wide-gamut FP16 libEGL_mesa.so over the stock EGL
+    # library before zygote/apps/surfaceflinger load it.
+    mount none /vendor/lib64/egl/libEGL_mesa_nabu.so /vendor/lib64/egl/libEGL_mesa.so bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
