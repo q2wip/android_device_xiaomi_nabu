@@ -202,6 +202,20 @@ PRODUCT_PACKAGES += \
     android.hardware.camera.provider-service.lineage \
     camera.nabu
 
+ifeq ($(TARGET_USES_QTI_CAMERA_ISP),true)
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.camera=qcom
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
+    frameworks/native/data/etc/android.hardware.camera.full.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.full.xml \
+    frameworks/native/data/etc/android.hardware.camera.raw.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.raw.xml
+else
+# Fallback: ACK 7.3 mainline CAMSS V4L2 software camera3 HAL (device/xiaomi/nabu_ack73/camera)
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.camera=nabu
+endif
+
 PRODUCT_PACKAGES += \
     libcamera2ndk_vendor \
     libdng_sdk.vendor \

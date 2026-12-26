@@ -146,8 +146,7 @@ vendor.qcom.bluetooth.soc=cherokee
 
 # Camera
 vendor.camera.aux.packagelist=org.codeaurora.snapcam,com.android.camera
-# ACK 7.3 mainline CAMSS V4L2 software camera3 HAL (device/xiaomi/nabu_ack73/camera)
-ro.hardware.camera=nabu
+# ro.hardware.camera is selected in device.mk via TARGET_USES_QTI_CAMERA_ISP (qcom vs nabu fallback)
 
 # Chipset
 ro.soc.manufacturer=QTI

@@ -490,7 +490,8 @@ service vendor-qti-media-c2-hal-1-0 /vendor/bin/hw/vendor.qti.media.c2@1.0-servi
     disabled
     oneshot
 
-# Lineage AIDL camera provider hosting camera.nabu (CAMSS V4L2 + software ISP).
+# Lineage AIDL camera provider hosting camera.qcom (QTI Spectra ISP) or
+# camera.nabu (CAMSS V4L2 + software ISP fallback) via ro.hardware.camera.
 # 'override' replaces the packaged service definition, so repeat all options.
 # group media is required for /dev/video* (0660 media:media); /dev/media* and
 # /dev/v4l-subdev* are group camera.

@@ -31,3 +31,7 @@ allow hal_camera_default proc_stat:file r_file_perms;
 
 # Camera HAL wants to search on /mnt/vendor
 allow hal_camera_default mnt_vendor_file:dir search;
+
+# QTI Spectra / CamX ION compat shim (O_RDONLY|O_CLOEXEC) and DMA-BUF heap access
+allow hal_camera_default ion_device:chr_file r_file_perms;
+allow hal_camera_default dmabuf_system_heap_device:chr_file r_file_perms;
