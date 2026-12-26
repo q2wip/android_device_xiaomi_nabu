@@ -330,10 +330,14 @@ PRODUCT_PACKAGES += \
 # ION
 $(call soong_config_set_bool,libion,legacy_impl,true)
 
-# IPACM
-PRODUCT_PACKAGES += \
-    ipacm \
-    IPACM_cfg.xml
+# IPACM / tetheroffload offload HAL intentionally not installed on ACK 7.3.
+# nabu is APQ (no modem) and the 7.3 kernel has CONFIG_QCOM_IPA=n with no IPA
+# platform device; /dev/ipa is only the 1-byte regular file written by the
+# stock ipa_fws.rc. ipacm has no IPA data path to program, and its
+# android.hardware.tetheroffload.{config@1.0,control@1.1} registration is
+# rejected by VINTF because manifest-nabu-ack73.xml (correctly) does not
+# declare HALs that no working IPA hardware can provide. Keep tethering on
+# the framework/netd software forwarding path and do not advertise the HAL.
 
 # Kernel
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
