@@ -33,6 +33,7 @@ import /vendor/etc/init/hw/init.nabu-ack73.rc
 import /vendor/etc/init/hw/init.target.rc
 import /vendor/etc/init/hw/init.xiaomi.rc
 import /vendor/etc/init/hw/init.mi_perf.rc
+import /vendor/etc/init/hw/init.s110-audio-override.rc
 
 on early-init
   # create symlink for vendor mount points
@@ -279,7 +280,8 @@ on post-fs-data
 
     # Create directory for radio
     mkdir /data/vendor/radio 0770 system radio
-    rm /data/vendor/radio/shmbus
+    # ACK 7.3: APQ/no-RIL target has no QMI shmbus; skip rm so post-fs-data
+    # does not log a failed unlink on every boot.
 
     # Create directory for modem_config
     mkdir /data/vendor/modem_config 0570 radio root
@@ -334,14 +336,9 @@ on post-fs-data
     chown radio radio /data/vendor/radio/copy_complete
     chmod 0660 /data/vendor/radio/copy_complete
 
-    # copy prebuilt qcril.db files always
-    copy /vendor/radio/qcril_database/qcril.db /data/vendor/radio/qcril_prebuilt.db
-    chown radio radio /data/vendor/radio/qcril_prebuilt.db
-    chmod 0660 /data/vendor/radio/qcril_prebuilt.db
-    copy /vendor/radio/qcril_database/qcrilNr.db /data/vendor/radio/qcrilNr_prebuilt.db
-    copy /vendor/etc/qcril_database/qcrilNr.db /data/vendor/radio/qcrilNr_prebuilt.db
-    chown radio radio /data/vendor/radio/qcrilNr_prebuilt.db
-    chmod 0660 /data/vendor/radio/qcrilNr_prebuilt.db
+    # ACK 7.3: APQ/no-RIL build ships no qcril database files; copying them
+    # here only produced failed post-fs-data commands. Prebuilt-db flags
+    # below are kept for init.qcom.sh compatibility.
 
     # File flags for prebuilt ril db file
     write /data/vendor/radio/prebuilt_db_support 1
@@ -374,12 +371,6 @@ on post-fs-data
 
     #Create dir for dolby
     mkdir /data/vendor/dolby 0770 media media
-
-service nqnfcinfo /system/vendor/bin/nqnfcinfo
-    class late_start
-    group nfc
-    user system
-    oneshot
 
 service iop /system/vendor/bin/iop
     class main
@@ -540,19 +531,6 @@ service vendor.move_wifi_data /system/bin/move_wifi_data.sh
     disabled
     oneshot
 
-service ptt_socket_app /system/vendor/bin/ptt_socket_app -d
-    class main
-    user wifi
-    group wifi system inet net_admin
-    capabilities NET_ADMIN
-    oneshot
-
-service ptt_ffbm /system/vendor/bin/ptt_socket_app -f -d
-    user root
-    group root
-    disabled
-    oneshot
-
 service wifi_ftmd /system/vendor/bin/wifi_ftmd
     user system
     group system inet net_admin
@@ -584,17 +562,6 @@ service iprenew_bt-pan /system/bin/dhcpcd -n
     class late_start
     disabled
     oneshot
-
-service mlid /vendor/bin/mlid
-    class late_start
-    user gps
-    group gps
-    socket mlid stream 0666 gps gps
-
-service loc_launcher /system/vendor/bin/loc_launcher
-    class late_start
-    user gps
-    group gps
 
 service drmdiag /system/vendor/bin/drmdiagapp
     class late_start
@@ -734,8 +701,9 @@ service time_daemon /vendor/bin/time_daemon
 on property:vendor.rild.libpath=*
     setprop rild.libpath ${vendor.rild.libpath}
 
-on property:ro.vendor.radio.noril=*
-    setprop ro.radio.noril ${ro.vendor.radio.noril}
+# ACK 7.3: ro.radio.noril=true is fixed read-only in product.prop; do not
+# propagate ro.vendor.radio.noril to it (init logs a read-only property
+# error at boot on the APQ/no-RIL path).
 
 service vendor.power_off_alarm /vendor/bin/power_off_alarm
     class core

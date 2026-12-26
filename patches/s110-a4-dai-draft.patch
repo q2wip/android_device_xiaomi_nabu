@@ -1,0 +1,77 @@
+--- a/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dts
++++ b/arch/arm64/boot/dts/qcom/sm8150-xiaomi-nabu.dts
+@@ -978,6 +978,28 @@
+ 		};
+ 	};
+ 
++	/*
++	 * DRAFT (A4): analog headphone playback BE link. Matches the stock
++	 * mixer_paths.xml AIF4_PB/SLIM RX2+RX3 -> RX INT1/2 -> HPHL/HPHR route
++	 * and uses WCD9340 DAI index 6 (wcd934x_rx4 / AIF4_PB). Not enabled in
++	 * the live DT until runtime routing and connectExternalDevice/profile
++	 * handling are completed and speaker/capture probing is re-validated.
++	 */
++	headphones-dai-link {
++		link-name = "Headphones Playback";
++		cpu {
++			sound-dai = <&q6afedai SLIMBUS_6_RX>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++
++		codec {
++			sound-dai = <&wcd9340 6>; /* AIF4_PB */
++		};
++	};
++
+ 	//Bottom & Top internal microphones
+ 	slimcap-dai-link {
+ 		link-name = "SLIM Capture 1";
+--- a/sound/soc/qcom/sm8150.c
++++ b/sound/soc/qcom/sm8150.c
+@@ -26,7 +26,7 @@
+ struct sm8150_snd_data {
+ 	struct snd_soc_jack jack;
+ 	bool jack_setup;
+-	bool slim_port_setup;
++	bool slim_jack_setup;
+ 	bool stream_prepared[AFE_PORT_MAX];
+ 	struct snd_soc_card *card;
+ 	uint32_t quat_tdm_clk_count;
+@@ -263,8 +263,7 @@
+ 
+ 	switch (cpu_dai->id) {
+ 	case SLIMBUS_0_RX...SLIMBUS_6_TX:
+-		/* setting up wcd multiple times for slim port is redundant */
+-		if (pdata->slim_port_setup || !link->no_pcm)
++		if (!link->no_pcm)
+ 			return 0;
+ 
+ 		for_each_rtd_codec_dais(rtd, i, codec_dai) {
+@@ -280,16 +279,17 @@
+ 					       WCD934X_DEFAULT_MCLK_RATE,
+ 					       SNDRV_PCM_STREAM_PLAYBACK);
+ 
+-			rval = snd_soc_component_set_jack(codec_dai->component,
+-							  &pdata->jack, NULL);
+-			if (rval != 0 && rval != -ENOTSUPP) {
+-				dev_warn(card->dev, "Failed to set jack: %d\n", rval);
+-				return rval;
++			if (!pdata->slim_jack_setup) {
++				rval = snd_soc_component_set_jack(codec_dai->component,
++								  &pdata->jack, NULL);
++				if (rval != 0 && rval != -ENOTSUPP) {
++					dev_warn(card->dev, "Failed to set jack: %d\n", rval);
++					return rval;
++				}
++				pdata->slim_jack_setup = true;
+ 			}
+ 		}
+ 
+-		pdata->slim_port_setup = true;
+-
+ 		break;
+ 	default:
+ 		break;

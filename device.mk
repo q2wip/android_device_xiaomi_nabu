@@ -257,6 +257,17 @@ WITH_DEXPREOPT_DEBUG_INFO := false
 # DRM, KGSL and ION which are not present in Linux 7.3.
 $(call inherit-product, device/xiaomi/nabu_ack73/display/display.mk)
 
+# Display: S110-A22 prebuilt S96 warn-once drm_hwcomposer service payload.
+# Installed in a unique /vendor/bin/drm_hwcomposer_s96 directory; init
+# post-fs-data bind-mounts that directory over the composer APEX bin/hw dir.
+PRODUCT_PACKAGES += \
+    drm_hwcomposer_s96_nabu
+
+# Display: S110-Mesa prebuilt S96 HWUI wide-gamut FP16 libEGL_mesa.so override
+# (installed as *_nabu in lib64/egl; init post-fs bind-mounts over stock EGL).
+PRODUCT_PACKAGES += \
+    libEGL_mesa_nabu
+
 # QTI display support libraries retained for remaining prebuilt consumers
 # (libvulkan is the generic Vulkan loader). They install no services or VINTF
 # fragments now that hwcomposer.qcom/gralloc.qcom are no longer built.
@@ -330,10 +341,14 @@ PRODUCT_PACKAGES += \
 # ION
 $(call soong_config_set_bool,libion,legacy_impl,true)
 
-# IPACM
-PRODUCT_PACKAGES += \
-    ipacm \
-    IPACM_cfg.xml
+# IPACM / tetheroffload offload HAL intentionally not installed on ACK 7.3.
+# nabu is APQ (no modem) and the 7.3 kernel has CONFIG_QCOM_IPA=n with no IPA
+# platform device; /dev/ipa is only the 1-byte regular file written by the
+# stock ipa_fws.rc. ipacm has no IPA data path to program, and its
+# android.hardware.tetheroffload.{config@1.0,control@1.1} registration is
+# rejected by VINTF because manifest-nabu-ack73.xml (correctly) does not
+# declare HALs that no working IPA hardware can provide. Keep tethering on
+# the framework/netd software forwarding path and do not advertise the HAL.
 
 # Kernel
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
@@ -416,7 +431,8 @@ PRODUCT_PACKAGES += \
     libqti-perfd-client
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
+    $(LOCAL_PATH)/configs/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json \
+    $(LOCAL_PATH)/configs/task_profiles.json:$(TARGET_COPY_OUT_VENDOR)/etc/task_profiles.json
 
 PRODUCT_SOONG_NAMESPACES += \
     hardware/google/interfaces \
@@ -525,6 +541,12 @@ PRODUCT_PACKAGES += \
     wpa_supplicant \
     wpa_supplicant.conf
 
+# Wi-Fi: S110-A8 prebuilt S102-final mainline libwifi-hal.so override.
+# Keep stock libwifi-hal target path and bind-mount the *_nabu library over it.
+PRODUCT_PACKAGES += \
+    libwifi-hal \
+    libwifi-hal_nabu
+
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/wifi/p2p_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/p2p_supplicant_overlay.conf \
     $(LOCAL_PATH)/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf \
@@ -543,6 +565,7 @@ PRODUCT_PACKAGES += \
     init.insmod.qcom.cfg \
     init.insmod.touch.cfg \
     init.nabu-ack73.rc \
+    init.s110-audio-override.rc \
     init.nabu.remoteproc.sh \
     init.nabu.dsp-boot.sh \
     init.nabu.debug.sh \

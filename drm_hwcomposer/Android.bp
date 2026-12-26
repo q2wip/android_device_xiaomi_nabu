@@ -1,0 +1,30 @@
+// ACK 7.3 S110-A22: prebuilt S96 warn-once drm_hwcomposer service payload.
+// Installs /vendor/bin/drm_hwcomposer_s96/android.hardware.composer.hwc3-service.drm
+// (unique module/directory; stem gives the APEX-internal filename). init
+// post-fs-data in the default mount namespace bind-mounts that directory over
+// /apex/com.android.hardware.graphics.composer/bin/hw before the composer
+// service starts. The binary keeps the stock DT_NEEDED ABI and is tracked with
+// SHA256SUMS.
+cc_prebuilt_binary {
+    name: "drm_hwcomposer_s96_nabu",
+    owner: "xiaomi",
+    stem: "android.hardware.composer.hwc3-service.drm",
+    relative_install_path: "drm_hwcomposer_s96",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["android.hardware.composer.hwc3-service.drm"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}

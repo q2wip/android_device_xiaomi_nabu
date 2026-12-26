@@ -17,3 +17,11 @@ pselect6: 1
 sysinfo: 1
 getppid: 1
 uname: 1
+
+# S110-A18: this file stays duplicate-free and adds no base-policy syscalls.
+# The "compile_file: <fd>(75): syscall munmap redefined here" boot warning
+# comes from the upstream base policy itself (munmap: 1 also at line 39 of
+# frameworks/av/media/codec2/hal/services/seccomp_policy/
+# android.hardware.media.c2-default-arm64.policy); SetUpMinijail concatenates
+# base + this extended file through a pipe, so minijail prints "<fd>".
+# Do not add munmap or other base syscalls here.

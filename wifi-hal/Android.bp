@@ -1,0 +1,27 @@
+// ACK 7.3 S110-A8: prebuilt S102-final v6 mainline libwifi-hal.so.
+// Installs as /vendor/lib64/libwifi-hal_nabu.so; init post-fs bind-mounts it
+// over the stock /vendor/lib64/libwifi-hal.so path before wifi-service starts.
+// The binary keeps the stock SONAME/DT_NEEDED/exported-symbol ABI and is
+// tracked with SHA256SUMS; source-level S96 demotion remains archived in
+// reports/bringup/runtime/S7/S102-a8/.
+cc_prebuilt_library_shared {
+    name: "libwifi-hal_nabu",
+    owner: "xiaomi",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libwifi-hal.so"],
+            shared_libs: [
+                "liblog",
+                "libdl",
+                "libm",
+                "libc",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}
