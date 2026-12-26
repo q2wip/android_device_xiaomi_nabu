@@ -49,7 +49,7 @@ firmware_directories /vendor/firmware/
 # ACK 7.3: AOSP AIDL bluetooth-service.default opens /dev/rfkill as user bluetooth
 /dev/rfkill               0660   bluetooth  bluetooth
 /dev/fastrpc-sdsp         0660   system     system
-# ACK 7.3 S101 mainline FastRPC CDSP nodes for neuralnetworks_hal_service (user/group system)
+# ACK 7.3 S102 mainline FastRPC CDSP nodes for neuralnetworks_hal_service
 /dev/fastrpc-cdsp         0660   system     system
 /dev/fastrpc-cdsp-secure  0660   system     system
 /dev/wlan                 0660   wifi       wifi
