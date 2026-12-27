@@ -32,3 +32,6 @@ gyroSensorSamplingRate=416
 enableTOFInterface=FALSE
 sessionDumpForFlush=TRUE
 enableRAWProcessing=TRUE
+
+; A23: minigbm allocates linear NV12 buffers; keep IPE preview/video outputs linear
+outputFormat=0
