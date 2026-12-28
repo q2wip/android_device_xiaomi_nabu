@@ -1,0 +1,35 @@
+// ACK 7.3 S112f: prebuilt minigbm libminigbm_gralloc.so override.
+// Installs as /vendor/lib64/libminigbm_gralloc_nabu.so; init post-fs
+// bind-mounts it over the stock /vendor/lib64/libminigbm_gralloc.so path
+// before the allocator, mapper and apps load the library.
+// The binary keeps the stock SONAME/DT_NEEDED ABI and differs only in the
+// linear NV12 height alignment from patches/shared-trees/minigbm-camera-nv12.patch;
+// tracked with SHA256SUMS and described in README.md.
+cc_prebuilt_library_shared {
+    name: "libminigbm_gralloc_nabu",
+    owner: "xiaomi",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["libminigbm_gralloc.so"],
+            shared_libs: [
+                "libcutils",
+                "libdmabufheap",
+                "libdrm",
+                "libgralloctypes",
+                "liblog",
+                "libnativewindow",
+                "libsync",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}

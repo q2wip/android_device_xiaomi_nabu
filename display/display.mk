@@ -24,7 +24,8 @@ PRODUCT_PACKAGES += \
     com.android.hardware.graphics.composer.drm_hwcomposer \
     android.hardware.graphics.allocator-service.minigbm \
     mapper.minigbm \
-    gralloc.minigbm
+    gralloc.minigbm \
+    libminigbm_gralloc_nabu
 
 # Select minigbm for legacy gralloc0 callers (hw_get_module("gralloc")) and
 # pin drm_hwcomposer to the display KMS card node.  With
