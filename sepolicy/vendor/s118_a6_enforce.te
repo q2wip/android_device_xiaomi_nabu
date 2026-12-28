@@ -9,3 +9,15 @@ allow gpuservice fs_bpf:file getattr;
 # system_internal_prop neverallow) which is unset/unused on this target.
 # Do not relax policy; silence the known denied probe.
 dontaudit vendor_qti_init_shell default_prop:file { getattr open read map };
+
+# system_suspend scans /sys/class/wakeup; power_supply wakeup directories are
+# dynamically numbered (battery wakeup11/12, ln8000 wakeup12/14), so allow
+# read-only access to the battery supply subtree instead of per-index genfs.
+allow system_suspend vendor_sysfs_battery_supply:dir search;
+allow system_suspend vendor_sysfs_battery_supply:file { getattr open read };
+
+# Known benign legacy/tool probes and Treble isolation denials (no permission
+# granted; dontaudit only keeps enforcing logs and permissive boot logs clean).
+dontaudit vendor_qti_init_shell shell_data_file:dir search;
+dontaudit { system_server bootanim platform_app_all priv_app_all untrusted_app_all system_app } graphics_device:chr_file getattr;
+dontaudit { system_server surfaceflinger bootanim platform_app_all priv_app_all untrusted_app_all system_app mediaswcodec } vendor_default_prop:file { getattr open map read };
