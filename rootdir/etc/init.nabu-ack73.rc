@@ -431,11 +431,19 @@ service mi_thermald /system/vendor/bin/mi_thermald
     disabled
     oneshot
 
+# Original Nabu PD verifier. Only the TCPM compatibility nodes accept its replies.
 service batterysecret /vendor/bin/batterysecret
     override
+    class last_start
     user root
+    group system wakelock
     disabled
-    oneshot
+
+on property:sys.boot_completed=1
+    start batterysecret
+
+on charger
+    start batterysecret
 
 # Wi-Fi / Bluetooth / connectivity QTI daemons (ath10k_snoc + AOSP BT later)
 service vendor.cnd /system/vendor/bin/cnd
