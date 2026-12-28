@@ -164,7 +164,7 @@ genfscon sysfs /devices/virtual/input/input4/wakeup                             
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:fuel-gauge@4000/power_supply/battery u:object_r:vendor_sysfs_battery_supply:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/power_supply/pm8150b-charger u:object_r:vendor_sysfs_battery_supply:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/usbpd/usbpd0 u:object_r:vendor_sysfs_usbpd_device:s0
-genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/usbpd/usbpd0/power_supply/usb u:object_r:vendor_sysfs_usb_supply:s0
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/usbpd/usbpd0/usb u:object_r:vendor_sysfs_usb_supply:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:typec@1500/power_supply/tcpm-source-psy-c440000.spmi:pmic@2:typec@1500 u:object_r:vendor_sysfs_battery_supply:s0
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/power_supply/ln8000-charger u:object_r:vendor_sysfs_battery_supply:s0
 genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/power_supply/idtp9418 u:object_r:vendor_sysfs_battery_supply:s0
