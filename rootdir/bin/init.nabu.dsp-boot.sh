@@ -4,6 +4,29 @@ set -u
 
 log() { printf 'init.nabu.dsp: %s\n' "$*"; }
 
+# Runs as user system (group system) via the vendor.nabu-sensors-copy service.
+# persist registry files are 0600 system:system, so root without SELinux
+# dac_override cannot read them under Enforcing.
+if [ "${1:-}" = "--copy-sensors" ]; then
+    set -e
+    ROOT=/data/vendor/hexagonrpcd-root
+    mkdir -p "$ROOT/sensors/config" "$ROOT/sensors/registry"
+    for f in /vendor/etc/sensors/config/*; do
+        if [ -e "$f" ]; then cp -R "$f" "$ROOT/sensors/config/"; fi
+    done
+    cp /vendor/etc/sensors/sns_reg_config "$ROOT/sensors/sns_reg.conf"
+    if [ -d /mnt/vendor/persist/sensors/registry ]; then
+        for f in /mnt/vendor/persist/sensors/registry/*; do
+            [ -e "$f" ] || continue
+            cp -R "$f" "$ROOT/sensors/registry/"
+        done
+    fi
+    mkdir -p "$ROOT/sensors/registry/registry"
+    touch "$ROOT/sensors/registry/temp.json"
+    touch "$ROOT/sensors/.copy.done"
+    exit 0
+fi
+
 # rmtfs: read-only shadow view of modem EFS partitions (writes stay in RAM).
 mkdir -p /data/vendor/rmtfs
 for pair in modem_fs1:modemst1 modem_fs2:modemst2 modem_fsc:fsc modem_fsg:fsg; do
@@ -28,23 +51,21 @@ ROOT=/data/vendor/hexagonrpcd-root
 mkdir -p "$ROOT/sensors" "$ROOT/socinfo" "$ROOT/dsp"
 ln -sfn /vendor/dsp/sdsp "$ROOT/dsp/sdsp"
 ln -sfn /vendor/etc/acdbdata "$ROOT/acdb"
-rm -rf "$ROOT/sensors/config" "$ROOT/sensors/registry"
-# Use recursive copy without ownership preservation: this init service only
-# carries SYS_TIME + DAC_OVERRIDE (no CHOWN), and source files are 0600
-# system:system. cp -R reads them with DAC_OVERRIDE and creates root-owned
-# copies in the shadow tree that hexagonrpcd can update.
-if ! cp -R /vendor/etc/sensors/config "$ROOT/sensors/config"; then
-    log "warning: copying vendor sensors config reported errors"
+rm -rf "$ROOT/sensors/config" "$ROOT/sensors/registry" "$ROOT/sensors/sns_reg.conf" "$ROOT/sensors/.copy.done"
+# Source registry files are 0600 system:system; run the copy as uid/gid
+# system via a one-shot service, then restore root ownership for hexagonrpcd.
+chown -R system:system "$ROOT/sensors"
+setprop ctl.start vendor.nabu-sensors-copy
+i=0
+while [ ! -f "$ROOT/sensors/.copy.done" ] && [ "$i" -lt 500 ]; do
+    sleep 0.02
+    i=$((i + 1))
+done
+if [ ! -f "$ROOT/sensors/.copy.done" ]; then
+    log "warning: sensor registry copy timed out"
 fi
-cp /vendor/etc/sensors/sns_reg_config "$ROOT/sensors/sns_reg.conf"
-if [ -d /mnt/vendor/persist/sensors/registry ]; then
-    if ! cp -R /mnt/vendor/persist/sensors/registry "$ROOT/sensors/registry"; then
-        log "warning: copying persist sensors registry reported errors"
-    fi
-else
-    log "persist sensors registry not present"
-    mkdir -p "$ROOT/sensors/registry"
-fi
+rm -f "$ROOT/sensors/.copy.done"
+chown -R root:root "$ROOT/sensors"
 mkdir -p "$ROOT/sensors/registry/registry"
 # The DSP opens temp.json for writing; pre-create it so the shadow tree can
 # absorb registry updates without touching persist.

@@ -190,6 +190,8 @@ genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c8c000.serial/wakeup u:obj
 genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/power_supply/idtp9418/wakeup16 u:object_r:sysfs_wakeup:s0
+# ACK 7.3 S118-A6: idtp9418 wakeup directory is wakeup17 on S118e boot
+genfscon sysfs /devices/platform/soc@0/cc0000.geniqup/c80000.i2c/i2c-3/3-003b/power_supply/idtp9418/wakeup17 u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/power_supply/ln8000-charger/wakeup12 u:object_r:sysfs_wakeup:s0
 # ACK 7.3 S118-A6: ln8000-charger wakeup directory is wakeup14 on S117e boot
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/890000.i2c/i2c-1/1-0051/power_supply/ln8000-charger/wakeup14 u:object_r:sysfs_wakeup:s0
@@ -198,6 +200,8 @@ genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmi
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:rtc@6000/rtc/rtc0/alarmtimer.1.auto/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/power_supply/pm8150b-charger/wakeup9 u:object_r:sysfs_wakeup:s0
+# ACK 7.3 S118-A6: pm8150b-charger wakeup directory is wakeup10 on S118e boot
+genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:charger@1000/power_supply/pm8150b-charger/wakeup10 u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:fuel-gauge@4000/power_supply/battery/wakeup11 u:object_r:sysfs_wakeup:s0
 # ACK 7.3 S118-A6: battery wakeup directory is wakeup12 on S118c boot
 genfscon sysfs /devices/platform/soc@0/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:fuel-gauge@4000/power_supply/battery/wakeup12 u:object_r:sysfs_wakeup:s0

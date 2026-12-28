@@ -97,10 +97,19 @@ service vendor.tqftpserv /vendor/bin/tqftpserv -d
     disabled
     stdio_to_kmsg
 
+service vendor.nabu-sensors-copy /vendor/bin/init.nabu.dsp-boot.sh --copy-sensors
+    class main
+    user system
+    group system
+    seclabel u:r:vendor_qti_init_shell:s0
+    disabled
+    oneshot
+    stdio_to_kmsg
+
 service vendor.hexagonrpcd-sdsp /vendor/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s -R /data/vendor/hexagonrpcd-root
     class core
     user root
-    group root
+    group root system
     disabled
     stdio_to_kmsg
 
