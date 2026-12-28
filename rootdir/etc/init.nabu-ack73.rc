@@ -137,6 +137,10 @@ on post-fs
     # S110-Mesa: S96 HWUI wide-gamut FP16 libEGL_mesa.so over the stock EGL
     # library before zygote/apps/surfaceflinger load it.
     mount none /vendor/lib64/egl/libEGL_mesa_nabu.so /vendor/lib64/egl/libEGL_mesa.so bind
+    # S112f: prebuilt minigbm libminigbm_gralloc.so with 64-row linear NV12
+    # height alignment matching QTI CamX NV21_ZSL geometry. Bind before the
+    # allocator/mapper/apps load it (fixes 640x480 scan ImageReader IPE OOB).
+    mount none /vendor/lib64/libminigbm_gralloc_nabu.so /vendor/lib64/libminigbm_gralloc.so bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
