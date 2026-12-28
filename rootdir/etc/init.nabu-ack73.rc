@@ -67,8 +67,8 @@ service nabu-rtc-sync /vendor/bin/nabu-rtc-set --sync-daemon
 service init.nabu.dsp-boot-sh /vendor/bin/init.nabu.dsp-boot.sh
     class main
     user root
-    group root system
-    capabilities SYS_TIME DAC_OVERRIDE
+    group root system audio
+    capabilities SYS_TIME DAC_OVERRIDE CHOWN FOWNER
     seclabel u:r:vendor_qti_init_shell:s0
     disabled
     oneshot
