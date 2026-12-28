@@ -37,4 +37,7 @@
 
     <!-- Whether call_volume should be shown or not. -->
     <bool name="config_show_call_volume">false</bool>
+
+    <!-- Use the SLPI on-change sensor for crDroid pickup gestures. -->
+    <string name="pickup_sensor" translatable="false">xiaomi.sensor.pickup</string>
 </resources>

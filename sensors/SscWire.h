@@ -44,6 +44,7 @@ constexpr uint32_t kMsgRequestEnableReportContinuous = 513;
 constexpr uint32_t kMsgRequestEnableReportOnChange = 514;
 constexpr uint32_t kMsgResponseEnableReport = 768;
 constexpr uint32_t kMsgRequestDisableReport = 10;
+constexpr uint32_t kMsgReportMeasurementPickup = 1024;
 constexpr uint32_t kMsgReportMeasurement = 1025;
 constexpr uint32_t kMsgReportMeasurementProximity = 769;
 

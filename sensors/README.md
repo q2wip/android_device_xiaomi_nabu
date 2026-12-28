@@ -13,8 +13,14 @@ Files:
 - `SscClient.{h,cpp}`: QRTR socket, SSC service lookup and async indication
   dispatch.
 - `SscSensor.{h,cpp}`: sensor metadata/attributes and event decoding for
-  accelerometer, gyroscope, magnetometer, ambient light, proximity and
-  orientation (azimuth from the DSP rotation vector).
+  accelerometer, gyroscope, magnetometer, ambient light, proximity,
+  orientation (azimuth from the DSP rotation vector) and Xiaomi pickup.
+  The optional SLPI `pickup` SUID reports message 1024 with three floats.
+  The first value is 1 on lift and 2 on put-down. Publish both through the
+  private wake-up/on-change sensor `xiaomi.sensor.pickup` (0x01fa265c).
+  Its power metadata is an estimate. crDroid Settings matches value 1.
+  With raise-to-wake enabled, check for a screen-off PickupSensor listener
+  in sensorservice and a gesture wake tagged PickupSensor after lifting.
 - `Sensors.{h,cpp}`: AIDL `ISensors` implementation, discovery and FMQ event
   posting. Startup discovery retries every 1s up to the discovery timeout
   (`vendor.sensors.discovery_timeout_ms`, default 45s) when the QRTR service,

@@ -397,7 +397,10 @@
          that can be set by the user. -->
     <integer name="config_screenBrightnessDoze">17</integer>
 
-    <!-- Doze: should the TYPE_PICK_UP_GESTURE sensor be used as a pulse signal. -->
+    <!-- The LCD has no AOD. crDroid skips its pickup service when AOD defaults on. -->
+    <bool name="config_dozeAlwaysOnEnabled">false</bool>
+
+    <!-- Enable the crDroid pickup gesture. -->
     <bool name="config_dozePulsePickup">true</bool>
 
     <!-- Shutdown if the battery temperature exceeds (this value * 0.1) Celsius. -->

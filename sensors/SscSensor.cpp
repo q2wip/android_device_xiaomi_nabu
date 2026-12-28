@@ -96,6 +96,18 @@ const std::vector<SscKindSpec> kKinds = {
          1.0f,
          10 * 1000,
          1000 * 1000},
+        {SscKind::kPickup,
+         "pickup",
+         "Pick Up",
+         static_cast<SensorType>(0x01fa265c),  // Xiaomi private pickup sensor
+         false,
+         true,
+         true,
+         2.0f,
+         1.0f,
+         0.15f,
+         0,
+         1000 * 1000},
 };
 
 const ssc::SscAttr* FindAttr(const ssc::SscAttrResponse& attrs, int32_t id) {
@@ -212,7 +224,7 @@ SscSensor::SscSensor(const SscKindSpec& spec, int32_t handle, const ssc::SscUid&
     info_.name = attr_name.empty() ? std::string("SSC ") + spec_.label
                                    : attr_name + " " + spec_.label;
     info_.vendor = attr_vendor.empty() ? "Qualcomm" : attr_vendor;
-    info_.typeAsString = "";
+    info_.typeAsString = spec_.kind == SscKind::kPickup ? "xiaomi.sensor.pickup" : "";
     info_.requiredPermission = "";
     info_.fifoReservedEventCount = 0;
     info_.fifoMaxEventCount = 0;
@@ -278,6 +290,19 @@ void SscSensor::OnReport(uint32_t msg_id, const uint8_t* payload, size_t len) {
             sample.x = x;
             sample.y = y;
             sample.z = z;
+            sample.accuracy = ClampAccuracy(accuracy);
+            break;
+        }
+        case SscKind::kPickup: {
+            if (msg_id != ssc::kMsgReportMeasurementPickup) return;
+            std::vector<float> values;
+            int32_t accuracy = 0;
+            if (!ssc::DecodeFloatList(payload, len, &values, &accuracy) || values.size() != 3 ||
+                (values[0] != 1.0f && values[0] != 2.0f)) {
+                return;
+            }
+            // Forward put-down (2) too, so on-change can deliver the next lift (1).
+            sample.scalar = values[0];
             sample.accuracy = ClampAccuracy(accuracy);
             break;
         }
@@ -377,7 +402,12 @@ void SscSensor::Emit(const Sample& sample, int64_t timestamp_ns) {
     event.sensorHandle = info_.sensorHandle;
     event.sensorType = info_.type;
     event.timestamp = timestamp_ns;
-    if (sample.vec3) {
+    if (spec_.kind == SscKind::kPickup) {
+        // The AIDL converter reads the data union member for private sensor types.
+        Event::EventPayload::Data data{};
+        data.values[0] = sample.scalar;
+        event.payload.set<Event::EventPayload::Tag::data>(data);
+    } else if (sample.vec3) {
         Event::EventPayload::Vec3 vec3;
         vec3.x = sample.x;
         vec3.y = sample.y;

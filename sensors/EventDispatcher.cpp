@@ -118,7 +118,11 @@ void EventDispatcher::PostEvents(const std::vector<Event>& events, bool wakeup) 
     if (events.empty()) return;
     std::lock_guard<std::mutex> lock(write_mutex_);
     if (!event_queue_ || event_queue_flag_ == nullptr) return;
+    // The framework can acknowledge events as soon as the FMQ write is visible.
+    const int32_t count = static_cast<int32_t>(events.size());
+    if (wakeup) UpdateWakeLock(count, 0);
     if (!event_queue_->write(events.data(), events.size())) {
+        if (wakeup) UpdateWakeLock(0, count);
         const uint64_t dropped = dropped_events_.fetch_add(events.size()) + events.size();
         if (dropped % kDropLogInterval < events.size()) {
             LOG(WARNING) << "Event queue full, " << dropped
@@ -128,9 +132,6 @@ void EventDispatcher::PostEvents(const std::vector<Event>& events, bool wakeup) 
     }
     event_queue_flag_->wake(
             static_cast<uint32_t>(ISensors::EVENT_QUEUE_FLAG_BITS_READ_AND_PROCESS));
-    if (wakeup) {
-        UpdateWakeLock(static_cast<int32_t>(events.size()), 0);
-    }
 }
 
 void EventDispatcher::WakeLockThread() {
