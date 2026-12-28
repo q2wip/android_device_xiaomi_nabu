@@ -23,3 +23,6 @@ allow vendor_init sysfs_thermal:file rw_file_perms;
 # before init mounts tmpfs and starts vendor.qseecomd.
 allow vendor_init vendor_sg_device:chr_file getattr;
 allow vendor_init mnt_vendor_file:dir create_dir_perms;
+
+# ACK 7.3 S118-A6: S114 Bluetooth APK bind-mount wait/stats the APEX source file.
+allow vendor_init system_file:file getattr;

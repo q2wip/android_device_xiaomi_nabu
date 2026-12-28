@@ -3,3 +3,14 @@ allow hal_power_default sysfs_touchpanel:file rw_file_perms;
 
 # To do powerhint on nodes defined in powerhint.json
 allow hal_power_default vendor_latency_device:chr_file rw_file_perms;
+
+
+# ACK 7.3 S118-A6: lineage-libperfmgr ADPF (sched_setattr util-clamp on app/SF/HWC
+# threads) and libprocessgroup task-profile lookup via /proc/<tid>/cgroup.
+# dac_override is not in the platform dac_override_allowed set; keep it denied,
+# only silence the expected capability probe noise.
+allow hal_power_default self:capability sys_nice;
+allow hal_power_default { appdomain surfaceflinger hal_graphics_composer_default }:process setsched;
+allow hal_power_default appdomain:dir search;
+allow hal_power_default appdomain:file { getattr open read };
+dontaudit hal_power_default self:capability dac_override;

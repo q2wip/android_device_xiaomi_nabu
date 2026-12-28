@@ -36,4 +36,4 @@ allow vold vendor_sysfs_scsi_host:file write;
 # enumeration noise. dontaudit only silences the audit flood; camera vendor
 # properties are already mapped to vendor_camera_prop/camera2_extensions_prop
 # and allowed via existing set_prop/get_prop rules.
-dontaudit hal_camera_default property_type:file { getattr open map };
+dontaudit hal_camera_default property_type:file { getattr open read map };

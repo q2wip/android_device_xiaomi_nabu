@@ -1,0 +1,11 @@
+# ACK 7.3 S118-A6: enforcing-mode gaps observed on the 2026-12-29 S117e boot.
+#
+# gpuservice already has read/write on fs_bpf in platform policy, but stats the
+# GPU work map before use and platform lacks getattr. The AOSP bpfloader
+# neverallow explicitly exempts gpuservice for fs_bpf:file getattr/read.
+allow gpuservice fs_bpf:file getattr;
+
+# init.qcom.class_core.sh reads legacy persist.serial.enable (default_prop,
+# system_internal_prop neverallow) which is unset/unused on this target.
+# Do not relax policy; silence the known denied probe.
+dontaudit vendor_qti_init_shell default_prop:file { getattr open read map };
