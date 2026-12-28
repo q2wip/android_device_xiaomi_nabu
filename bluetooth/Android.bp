@@ -1,0 +1,14 @@
+// ACK 7.3 S114-BT: prebuilt Bluetooth.apk with HFP battery fallback fix.
+// Installs /vendor/etc/bluetooth_nabu/app/Bluetooth@CP2A.260605.016/Bluetooth.apk;
+// init post-fs-data in the default mount namespace bind-mounts
+// /vendor/etc/bluetooth_nabu/app over /apex/com.android.bt/app before
+// PackageManager scans the APEX payload. The APK keeps the stock package
+// name, versionCode and signing certificate; tracked with SHA256SUMS and
+// described in README.md.
+prebuilt_etc {
+    name: "Bluetooth_nabu",
+    src: "Bluetooth.apk",
+    filename: "Bluetooth.apk",
+    sub_dir: "bluetooth_nabu/app/Bluetooth@CP2A.260605.016",
+    vendor: true,
+}

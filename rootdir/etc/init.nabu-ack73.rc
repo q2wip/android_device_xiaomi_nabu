@@ -210,6 +210,12 @@ on post-fs-data
     enter_default_mount_ns
     wait /apex/com.android.hardware.graphics.composer/bin/hw/android.hardware.composer.hwc3-service.drm 5
     mount none /vendor/bin/drm_hwcomposer_s96 /apex/com.android.hardware.graphics.composer/bin/hw bind
+    # S114-BT: prebuilt Bluetooth.apk (HFP battery fallback) over the
+    # com.android.bt APEX app directory before PackageManager scans packages.
+    # Target dir is system_file (init.te allows mounton); the versioned
+    # subdirectory must match the current APEX payload path.
+    wait /apex/com.android.bt/app/Bluetooth@CP2A.260605.016/Bluetooth.apk 5
+    mount none /vendor/etc/bluetooth_nabu/app /apex/com.android.bt/app bind
     wait_for_prop vendor.all.modules.done 1
 
 # Non-debug fallback path. init initializes sys.usb.configfs to 0 and the

@@ -197,6 +197,12 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.btconfigstore@1.0.vendor \
     vendor.qti.hardware.btconfigstore@2.0.vendor
 
+# Bluetooth: S114 HFP battery-level fallback APK override.
+# Installed at /vendor/etc/bluetooth_nabu/app/Bluetooth@CP2A.260605.016;
+# init post-fs-data bind-mounts the app directory over /apex/com.android.bt/app.
+PRODUCT_PACKAGES += \
+    Bluetooth_nabu
+
 # Camera
 # BoardConfig.mk is evaluated after device.mk in the Android build, so the
 # default for this product-phase branch must be set here; override with
