@@ -88,6 +88,19 @@ echo "=== END $(date -Is) rc=$rc elapsed_seconds=$((END-START)) ===" >> "$LOG"
 echo "$rc" > "$STATUS"
 [ "$rc" -eq 0 ] || exit "$rc"
 
+# Check the packed modules before publishing any images. Vendor-only
+# rebuilds can silently drop the Nabu panel fix while retaining vermagic.
+check_packed_dt2w() {
+    local release
+    release=$(cat "$OUT/obj/KERNEL_OBJ/include/config/kernel.release") || return 1
+    [ -n "$release" ] || return 1
+    "$DEVICE_DIR/tools/check-dt2w.sh" "$OUT/vendor.img" "$release"
+}
+check_packed_dt2w 2>&1 | tee -a "$LOG" || {
+    echo 1 > "$STATUS"
+    exit 1
+}
+
 "$DEVICE_DIR/tools/build-ksu-lkm.sh" >> "$LOG" 2>&1
 mkdir -p "$DIST"
 "$DEVICE_DIR/tools/patch-boot-kernelsu.sh" "$DIST" >> "$LOG" 2>&1

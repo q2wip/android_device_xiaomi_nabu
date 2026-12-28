@@ -1,4 +1,4 @@
-# nabu_ack73 三仓可复现构建说明（S107）
+# nabu_ack73 三仓可复现构建说明（S115）
 
 本说明对应小米平板 5（`nabu`）ACK 7.3.2 / crDroid Android 17 集成内核。
 目标是在完整的 crDroid/A17 源码树上，仅额外准备三个项目仓库即可构建并刷入
@@ -8,8 +8,8 @@
 
 | 仓库 | 放置路径 | 分支 / 提交 |
 |---|---|---|
-| 集成内核 | `kernel/xiaomi/nabu-7.3`（`BoardConfig.mk` 的 `TARGET_KERNEL_SOURCE`） | `m3-crdroid-integrated` @ `83338b47490ed1bbc37e0772dd4c2f5f4fc7d2fa`（S110 合并版；GitHub: `q2wip/kernel_xiaomi_nabu_ack73`） |
-| 设备树 | `device/xiaomi/nabu_ack73` | `main`（S110 合并 + Vulkan 1.3 声明；GitHub fork: `q2wip/android_device_xiaomi_nabu`，上游 `crdroidandroid/android_device_xiaomi_nabu` `17.0`） |
+| 集成内核 | `kernel/xiaomi/nabu-7.3`（`BoardConfig.mk` 的 `TARGET_KERNEL_SOURCE`） | `m3-crdroid-integrated` @ `7b546070b167109c22da5616e7ff671dfa1d415b`（S115 双击唤醒时序修复，待上机；GitHub: `q2wip/kernel_xiaomi_nabu_ack73`） |
+| 设备树 | `device/xiaomi/nabu_ack73` | `main`（含 S114 蓝牙电量覆盖与 S115 镜像检查；GitHub fork: `q2wip/android_device_xiaomi_nabu`，上游 `crdroidandroid/android_device_xiaomi_nabu` `17.0`） |
 | Vendor | `vendor/xiaomi/nabu` | crdroid-gitlab `17.0` @ `630b7394da94cbf9d61d959fa4d2be338ffb58d3` |
 
 完整 crDroid/A17 源码树需先按常规准备好（`lunch lineage_nabu_ack73-cp2a-userdebug`）。
@@ -62,6 +62,28 @@ device/xiaomi/nabu_ack73/tools/build-images.sh
 
 手动完整 OTA 构建可用 `m -j4 bacon`；其生成的 `boot.img` 不含 KernelSU，
 需要 root 时用 `tools/build-ksu-lkm.sh` + `tools/patch-boot-kernelsu.sh` 替换 boot。
+
+## 双击唤醒镜像检查
+
+S113-Mesa 和 S114 曾为匹配旧 boot 而退回 `10f9710b73` 生成 vendor，覆盖了
+S113 实测版的双路 DSI 停流通知。S113 整理版 `db8b8ef81d` 还会提前取消休眠命令。
+请使用含 `7b546070b1` 的集成内核，成套构建配套镜像。上表给出本地提交，
+从远端取源码前应确认该提交可用。
+
+`tools/build-images.sh` 在打包后自动检查实际 EROFS 镜像。直接执行
+`m vendorimage` 或构建 OTA 时，另在 Android 根目录检查产物。
+
+```sh
+out=out/target/product/nabu_ack73
+device/xiaomi/nabu_ack73/tools/check-dt2w.sh "$out/vendor.img" \
+    "$(cat "$out/obj/KERNEL_OBJ/include/config/kernel.release")"
+```
+
+脚本使用 GNU readelf 及支持 `--cat` 的 dump.erofs，后者不可用时改用
+Android 主机工具 fsck.erofs 临时解包。检查涵盖模块发行号、加载配置、
+面板漏通知告警标记及 msm 模块中的 DRM 通知调用点数量。后两者是当前
+arm64 构建的静态特征，改动日志文案、驱动结构或编译器后需复核。
+通过检查后仍需实测物理双击、关闭开关负例和拔线休眠。
 
 ## 三仓内已归档的构建前提
 
