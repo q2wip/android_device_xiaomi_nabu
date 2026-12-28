@@ -9,21 +9,23 @@ log() { printf 'init.nabu.dsp: %s\n' "$*"; }
 # dac_override cannot read them under Enforcing.
 if [ "${1:-}" = "--copy-sensors" ]; then
     set -e
-    ROOT=/data/vendor/hexagonrpcd-root
-    mkdir -p "$ROOT/sensors/config" "$ROOT/sensors/registry"
+    S=/data/vendor/hexagonrpcd-root/sensors
+    rm -rf "$S/config" "$S/registry" "$S/sns_reg.conf"
+    mkdir -p "$S/config" "$S/registry/registry"
     for f in /vendor/etc/sensors/config/*; do
-        if [ -e "$f" ]; then cp -R "$f" "$ROOT/sensors/config/"; fi
+        if [ -e "$f" ]; then cp -R "$f" "$S/config/"; fi
     done
-    cp /vendor/etc/sensors/sns_reg_config "$ROOT/sensors/sns_reg.conf"
+    cp /vendor/etc/sensors/sns_reg_config "$S/sns_reg.conf"
     if [ -d /mnt/vendor/persist/sensors/registry ]; then
         for f in /mnt/vendor/persist/sensors/registry/*; do
             [ -e "$f" ] || continue
-            cp -R "$f" "$ROOT/sensors/registry/"
+            cp -R "$f" "$S/registry/"
         done
     fi
-    mkdir -p "$ROOT/sensors/registry/registry"
-    touch "$ROOT/sensors/registry/temp.json"
-    touch "$ROOT/sensors/.copy.done"
+    touch "$S/registry/temp.json"
+    chmod -R a+rX "$S"
+    chmod -R g+rwX "$S/registry"
+    chmod 775 "$S" "$S/config" "$S/registry"
     exit 0
 fi
 
@@ -51,25 +53,22 @@ ROOT=/data/vendor/hexagonrpcd-root
 mkdir -p "$ROOT/sensors" "$ROOT/socinfo" "$ROOT/dsp"
 ln -sfn /vendor/dsp/sdsp "$ROOT/dsp/sdsp"
 ln -sfn /vendor/etc/acdbdata "$ROOT/acdb"
-rm -rf "$ROOT/sensors/config" "$ROOT/sensors/registry" "$ROOT/sensors/sns_reg.conf" "$ROOT/sensors/.copy.done"
-# Source registry files are 0600 system:system; run the copy as uid/gid
-# system via a one-shot service, then restore root ownership for hexagonrpcd.
-chown -R system:system "$ROOT/sensors"
+# Source registry files are 0600 system:system; the copy service runs as
+# uid/gid system and owns the resulting shadow tree (group system writable
+# for hexagonrpcd, which runs root with supplementary group system).
+chmod 775 "$ROOT/sensors" 2>/dev/null || true
+chown system:system "$ROOT/sensors"
 setprop ctl.start vendor.nabu-sensors-copy
 i=0
-while [ ! -f "$ROOT/sensors/.copy.done" ] && [ "$i" -lt 500 ]; do
-    sleep 0.02
+while [ "$(getprop init.svc.vendor.nabu-sensors-copy)" != "running" ] && [ "$i" -lt 300 ]; do
+    sleep 0.01
     i=$((i + 1))
 done
-if [ ! -f "$ROOT/sensors/.copy.done" ]; then
-    log "warning: sensor registry copy timed out"
-fi
-rm -f "$ROOT/sensors/.copy.done"
-chown -R root:root "$ROOT/sensors"
-mkdir -p "$ROOT/sensors/registry/registry"
-# The DSP opens temp.json for writing; pre-create it so the shadow tree can
-# absorb registry updates without touching persist.
-touch "$ROOT/sensors/registry/temp.json"
+i=0
+while [ "$(getprop init.svc.vendor.nabu-sensors-copy)" != "stopped" ] && [ "$i" -lt 1500 ]; do
+    sleep 0.01
+    i=$((i + 1))
+done
 log "sensors config copied: $(ls -1 "$ROOT/sensors/config" 2>/dev/null | wc -l) files"
 log "sensors registry copied: $(ls -1 "$ROOT/sensors/registry/registry" 2>/dev/null | wc -l) files"
 if [ ! -f "$ROOT/.prepared" ]; then
@@ -82,8 +81,6 @@ if [ ! -f "$ROOT/.prepared" ]; then
     printf '0\n' > "$ROOT/socinfo/platform_version"
     touch "$ROOT/.prepared"
 fi
-chmod -R a+rX "$ROOT"
-chmod -R u+rwX "$ROOT/sensors/registry"
 
 # Start QMI/TFTP services first and wait until init reports them running,
 # then give them a moment to publish their QRTR services before ADSP boots.
