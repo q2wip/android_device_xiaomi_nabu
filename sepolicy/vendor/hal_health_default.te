@@ -4,3 +4,6 @@ allow hal_health_default { vendor_sysfs_magnetic_pen sysfs_wakeup }:file r_file_
 
 # ACK 7.3 S102-A6: health HAL reads ro.vendor.qti.soc_name
 get_prop(hal_health_default, vendor_soc_name_prop);
+
+# Traverse usbpd0 to reach the USB power supply.
+allow hal_health_default vendor_sysfs_usbpd_device:dir search;
