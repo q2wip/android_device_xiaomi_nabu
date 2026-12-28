@@ -3,8 +3,8 @@
 // bind-mounts it over the stock /vendor/lib64/libminigbm_gralloc.so path
 // before the allocator, mapper and apps load the library.
 // The binary keeps the stock SONAME/DT_NEEDED ABI and differs only in the
-// linear NV12 height alignment from patches/shared-trees/minigbm-camera-nv12.patch;
-// tracked with SHA256SUMS and described in README.md.
+// linear NV12 height alignment; tracked with SHA256SUMS and described in
+// README.md.
 cc_prebuilt_library_shared {
     name: "libminigbm_gralloc_nabu",
     owner: "xiaomi",

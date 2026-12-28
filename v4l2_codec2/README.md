@@ -29,10 +29,11 @@ Verify the tracked binaries with:
 (cd v4l2_codec2 && sha256sum -c SHA256SUMS)
 ```
 
-Source-level rebuild material remains archived in
-`patches/shared-trees/external-v4l2_codec2-s73-s75.patch` and `iris-s73/`,
-`iris-s75/`; if a codec issue requires a source fix, rebuild the three
-libraries from that patch, replace these prebuilts and update `SHA256SUMS`.
+The prebuilt binaries above are authoritative; shared-tree patch archives are
+no longer kept. If a codec issue requires a source fix, rebuild the three
+libraries from a clean `external/v4l2_codec2` checkout, replace these prebuilts
+and update `SHA256SUMS`. Historical codec2/kernel references remain under
+`iris-s73/` and `iris-s75/`.
 
 ## S110 A18: Codec2 boot-init log classification (no runtime change)
 

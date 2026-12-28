@@ -36,8 +36,8 @@ ln -s /path/to/integrated-kernel kernel/xiaomi/nabu-7.3
   - 或设置 `MESA3D_MESON=/path/to/meson`；
   - 或放到 `~/nabu-ack73/tools/meson/meson`（既有构建机路径）。
   `tools/build-images.sh` 会自动检测并强制校验版本。
-- 可选：如在 30 GiB 内存主机上运行完整 `m bacon`，`build/soong` 低内存 workaround
-  补丁归档在 `patches/shared-trees/`。
+- 共享上游树（`external/mesa3d`、`external/minigbm`、`external/v4l2_codec2`、
+  `build/soong` 等）保持上游基线；需要改变共享树行为时，统一使用设备树预构建覆盖。
 
 ## 一键构建（fastboot 镜像 + KernelSU boot）
 
@@ -86,27 +86,15 @@ device/xiaomi/nabu_ack73/tools/build-images.sh
   `TARGET_USES_QTI_CAMERA_ISP ?= true`（`ro.hardware.camera=qcom`）；设
   `TARGET_USES_QTI_CAMERA_ISP=false` 回退 `camera.nabu`。
 
-## 共享树补丁归档（不改变三仓外源码树）
+## 共享上游树与设备树预构建覆盖
 
-`patches/shared-trees/` 归档了当前设备功能所需但不属于三仓的共享树补丁：
-
-- `external-v4l2_codec2-s73-s75.patch`：合并了 S59/S60 三项修改
-  （CPU_READ、GRALLOC fallback、V4L2 queue order）与 `iris-s73/codec2-v2.patch` +
-  `iris-s75/codec2.patch` 的源码补丁；S108 起常规构建默认使用
-  `v4l2_codec2/` 预构建覆盖，无需在共享树应用该补丁；只有需要从源码重新构建
-  这三个库时再应用到干净的 `external/v4l2_codec2`（基线 `6685af1`）并更新
-  预构建库与 `SHA256SUMS`。
-- `build-soong-lowmem.patch`：30 GiB 主机 Soong 低内存 workaround。
-- 内核 `qcom-iris.ko` 的 S73/S75 补丁已在集成内核树内（`iris-s75/` 仅存档）。
-
-在干净的 crDroid/A17 树上：
-
-```sh
-git -C external/v4l2_codec2 apply /path/to/device/xiaomi/nabu_ack73/patches/shared-trees/external-v4l2_codec2-s73-s75.patch
-git -C build/soong apply /path/to/device/xiaomi/nabu_ack73/patches/shared-trees/build-soong-lowmem.patch
-```
-
-当前既有构建机上这两处共享树已有等价本地修改，不要重复应用。
+共享上游树（`external/mesa3d`、`external/minigbm`、`external/v4l2_codec2`、
+`build/soong` 等）保持上游基线，不在共享树或设备树保留共享树补丁文件；需要改变
+共享树行为时统一使用设备树预构建覆盖（`v4l2_codec2/`、`wifi-hal/`、`mesa_egl/`、
+`mesa_vulkan/`、`prebuilt/minigbm/`、`drm_hwcomposer/` 等）：预构建二进制连同
+`SHA256SUMS`、README 放入设备树，用唯一 `*_nabu` 模块名安装，init 在 `on post-fs`
+bind-mount 覆盖原厂路径，sepolicy 将原名与 `_nabu` 文件都标为
+`same_process_hal_file`。
 
 ## 刷写注意
 

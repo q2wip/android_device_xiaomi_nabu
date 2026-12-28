@@ -1,0 +1,38 @@
+// ACK 7.3 S113-Mesa: prebuilt Turnip Vulkan HAL with 64 KiB VM_BIND IOVA
+// alignment (fixes A640 CCU 64 KiB block-start translation faults on
+// Vulkan/VM_BIND, which caused VK_ERROR_DEVICE_LOST and frozen frames).
+// Installs as /vendor/lib64/hw/vulkan.freedreno_nabu.so; init post-fs
+// bind-mounts it over the built /vendor/lib64/hw/vulkan.freedreno.so path
+// before any app creates a Vulkan device.
+// The binary keeps the stock SONAME/DT_NEEDED ABI and is tracked with
+// SHA256SUMS and described in README.md.
+cc_prebuilt_library_shared {
+    name: "vulkan.freedreno_nabu",
+    owner: "xiaomi",
+    relative_install_path: "hw",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: ["vulkan.freedreno.so"],
+            shared_libs: [
+                "libdrm",
+                "liblog",
+                "libcutils",
+                "libz",
+                "libc++",
+                "libnativewindow",
+                "libsync",
+                "libhardware",
+                "libui",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    vendor: true,
+}

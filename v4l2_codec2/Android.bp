@@ -2,7 +2,7 @@
 // Installs as libv4l2_codec2_*_nabu.so; init bind-mounts each over the stock
 // libv4l2_codec2_*.so path in on post-fs before the Codec2 service starts.
 // The binaries keep the stock SONAME/DT_NEEDED ABI and are tracked with
-// SHA256SUMS; source-level rebuild patches remain under patches/shared-trees/.
+// SHA256SUMS.
 cc_prebuilt_library_shared {
     name: "libv4l2_codec2_common_nabu",
     owner: "xiaomi",

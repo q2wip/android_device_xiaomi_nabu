@@ -6,7 +6,7 @@
 
 640×480 ImageReader 用途为 0x20003。相机写入且 CPU 读取的线性 NV12 输出按 64 行对齐 Y 平面，UV 平面行数为 Y 的一半。UV 起始偏移由 0x4b000 调整到 0x50000，覆盖 IPE 所需的 0x78000 字节。排除硬件编码器、UBWC 和 P010。
 
-预构建库基于 `external/minigbm` `ce79bbee67b3e2ea7abb110e1415e9ceceaa6471`。源码差异见 `patches/shared-trees/minigbm-camera-nv12.patch`，该补丁只作重建凭据，未应用到共享树。使用独立 `msm.c` 副本及该产品 arm64 vendor `libminigbm_gralloc` 的 Soong 编译、链接和 strip 命令重建，未修改共享源码。原厂库 SHA-256 为 `22e36840da15d7b6a3c7dcffe947fe805000ab383ba318321cf73a4088a856ff`。
+预构建库基于 `external/minigbm` `ce79bbee67b3e2ea7abb110e1415e9ceceaa6471`。共享树 `external/minigbm` 保持上游基线；不再保留源码补丁归档，以本预构建二进制为准。使用独立 `msm.c` 副本及该产品 arm64 vendor `libminigbm_gralloc` 的 Soong 编译、链接和 strip 命令重建，未修改共享源码。原厂库 SHA-256 为 `22e36840da15d7b6a3c7dcffe947fe805000ab383ba318321cf73a4088a856ff`。
 
 验证预构建文件：
 

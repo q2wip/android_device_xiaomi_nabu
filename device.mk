@@ -268,6 +268,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     libEGL_mesa_nabu
 
+# Display: S113-Mesa prebuilt Turnip Vulkan HAL with 64 KiB VM_BIND IOVA
+# alignment (installed as *_nabu in lib64/hw; init post-fs bind-mounts over
+# stock vulkan.freedreno.so).
+PRODUCT_PACKAGES += \
+    vulkan.freedreno_nabu
+
 # QTI display support libraries retained for remaining prebuilt consumers
 # (libvulkan is the generic Vulkan loader). They install no services or VINTF
 # fragments now that hwcomposer.qcom/gralloc.qcom are no longer built.
