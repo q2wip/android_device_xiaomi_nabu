@@ -97,9 +97,9 @@ BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom androidboot.memcg=1 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 service_locator.enable=1 swiotlb=2048 loop.max_part=7 androidboot.usbcontroller=a600000.usb kpti=off
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery cgroup_disable=pressure ramoops_memreserve=4M
-# ACK 7.3 M3 bring-up debug flags; remove permissive/fw_devlink/clk_ignore_unused/pd_ignore_unused
-# before production (see m3-crdroid-integration.md M3/M4 lists).
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive fw_devlink=permissive clk_ignore_unused pd_ignore_unused deferred_probe_timeout=120 printk.devkmsg=on
+# ACK 7.3 M3 bring-up debug flags; SELinux now boots Enforcing by default (S118-A6).
+# Remove fw_devlink/clk_ignore_unused/pd_ignore_unused before production (M3/M4 lists).
+BOARD_KERNEL_CMDLINE += fw_devlink=permissive clk_ignore_unused pd_ignore_unused deferred_probe_timeout=120 printk.devkmsg=on
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 # ACK 7.3 uses a single complete nabu DTB (no overlay .dtbo sources).
