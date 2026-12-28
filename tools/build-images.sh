@@ -91,6 +91,7 @@ echo "$rc" > "$STATUS"
 "$DEVICE_DIR/tools/build-ksu-lkm.sh" >> "$LOG" 2>&1
 mkdir -p "$DIST"
 "$DEVICE_DIR/tools/patch-boot-kernelsu.sh" "$DIST" >> "$LOG" 2>&1
-cp -f "$OUT/vendor_boot.img" "$OUT/vendor.img" "$OUT/odm.img" "$DIST/"
+cp -f "$OUT/vendor_boot.img" "$OUT/odm.img" "$DIST/"
+OUT="$OUT" "$DEVICE_DIR/tools/pack-camera-vendor.sh" "$OUT/vendor.img" "$DIST/vendor.img" >> "$LOG" 2>&1
 (cd "$DIST" && sha256sum boot-ksu-128.img vendor_boot.img vendor.img odm.img | tee SHA256SUMS)
 echo "REPRO_BUILD_OK $DIST"
