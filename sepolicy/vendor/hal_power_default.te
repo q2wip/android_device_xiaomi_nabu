@@ -9,8 +9,10 @@ allow hal_power_default vendor_latency_device:chr_file rw_file_perms;
 # threads) and libprocessgroup task-profile lookup via /proc/<tid>/cgroup.
 # dac_override is not in the platform dac_override_allowed set; keep it denied,
 # only silence the expected capability probe noise.
+# Vendor policy cannot use the platform appdomain attribute for platform apps
+# (vendor appdomain only contains vendor app types); list the public app sets.
 allow hal_power_default self:capability sys_nice;
-allow hal_power_default { appdomain surfaceflinger hal_graphics_composer_default }:process setsched;
-allow hal_power_default appdomain:dir search;
-allow hal_power_default appdomain:file { getattr open read };
+allow hal_power_default { platform_app_all priv_app_all untrusted_app_all system_app surfaceflinger hal_graphics_composer_default }:process setsched;
+allow hal_power_default { platform_app_all priv_app_all untrusted_app_all system_app }:dir search;
+allow hal_power_default { platform_app_all priv_app_all untrusted_app_all system_app }:file { getattr open read };
 dontaudit hal_power_default self:capability dac_override;
