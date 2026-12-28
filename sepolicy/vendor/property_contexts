@@ -66,3 +66,8 @@ persist.sensor.                                                                 
 persist.sys.thermal.config                                                                          u:object_r:vendor_thermal_normal_prop:s0
 sys.thermal.                                                                                        u:object_r:vendor_thermal_normal_prop:s0
 vendor.sys.thermal.                                                                                 u:object_r:vendor_thermal_normal_prop:s0
+
+# ACK 7.3 S118-A6: Mesa and minigbm read tuning options through vendor.* props;
+# label them as public vendor properties so app processes can query them.
+vendor.mesa.                               u:object_r:vendor_public_vendor_default_prop:s0
+vendor.minigbm.                            u:object_r:vendor_public_vendor_default_prop:s0
