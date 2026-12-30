@@ -717,8 +717,6 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilt/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-tl.bin
 
 
-include device/xiaomi/nabu_ack73/debug/debug.mk
-
 # GPU stack: Mesa Freedreno EGL/GLES + Turnip Vulkan (mainline msm/A640).
 $(call inherit-product, device/xiaomi/nabu_ack73/gpu/gpu.mk)
 
