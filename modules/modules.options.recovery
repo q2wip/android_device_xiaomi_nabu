@@ -1,0 +1,5 @@
+# Recovery-only options installed as /lib/modules/modules.options in the
+# vendor_boot ramdisk (normal boot uses /vendor/lib/modules/modules.options).
+# msm must not wait for the Adreno GPU component/firmware in recovery: only
+# the KMS display device is needed for recovery UI.
+options msm skip_gpu=1 separate_gpu_kms=1

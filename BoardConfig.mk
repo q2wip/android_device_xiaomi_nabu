@@ -134,7 +134,12 @@ TARGET_KERNEL_NO_GCC := true
 BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load))
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load.vendor_boot))
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(DEVICE_PATH)/modules/modules.load.recovery))
-BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)
+# Recovery-only module options in the vendor_boot ramdisk (/lib/modules/modules.options):
+# msm binds as display-only KMS without Adreno GPU component/firmware.
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_OPTIONS_FILE := $(DEVICE_PATH)/modules/modules.options.recovery
+# nt36523_ts is staged in the ramdisk but loaded later by init.recovery.qcom.rc
+# (display must be up and the touch firmware reachable before its probe).
+BOOT_KERNEL_MODULES := $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) nt36523_ts.ko
 # BOARD_VENDOR_KERNEL_MODULES (absolute .ko paths) is optional; xaga-style
 # kernel.mk installs all built modules and only auto-loads modules.load.
 

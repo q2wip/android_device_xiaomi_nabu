@@ -1,0 +1,16 @@
+//
+// Copyright (C) 2026 The LineageOS Project
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Recovery-only copy of the NT36523 touch firmware. nt36523_ts is loaded after
+// display init in recovery and finds this via /etc/firmware (which
+// init.recovery.qcom.rc symlinks to the kernel's direct /lib/firmware path).
+prebuilt_etc {
+    name: "novatek_nt36523_fw_recovery",
+    src: "novatek_nt36523_fw.bin",
+    filename: "novatek_nt36523_fw.bin",
+    sub_dir: "firmware/novatek",
+    recovery: true,
+}

@@ -482,6 +482,10 @@ $(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):init_nabu)
 # Recovery
 $(call soong_config_set_bool,recovery,target_recovery_uses_qti_drm,true)
 
+# Recovery touch firmware (nt36523_ts is loaded after display init in recovery)
+PRODUCT_PACKAGES += \
+    novatek_nt36523_fw_recovery
+
 # Rootdir
 PRODUCT_PACKAGES += \
     fstab.qcom \

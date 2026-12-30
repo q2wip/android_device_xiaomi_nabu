@@ -1,0 +1,4 @@
+# Recovery loads nt36523_ts from the recovery ramdisk /lib/modules via modprobe.
+recovery_only(`
+  allow modprobe rootfs:dir r_dir_perms;
+')

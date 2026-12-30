@@ -40,3 +40,18 @@ on fs
     symlink /dev/block /dev/block/bootdevice
     # Legacy 4.14 UFS platform path alias for QTI boot/health HALs.
     symlink /dev/block/platform/soc@0 /dev/block/platform/soc
+
+service recovery_touch /system/bin/modprobe nt36523_ts
+    user root
+    group root
+    seclabel u:r:modprobe:s0
+    class core
+    disabled
+    oneshot
+
+on boot
+    # nt36523_ts is staged but not in modules.load.recovery: its probe needs
+    # the panel up and the Novatek firmware on the direct firmware path.
+    symlink /system/etc/firmware /lib/firmware
+    wait /dev/dri/card0 15
+    start recovery_touch
