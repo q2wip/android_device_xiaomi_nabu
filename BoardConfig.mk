@@ -103,8 +103,10 @@ BOARD_KERNEL_CMDLINE += fw_devlink=permissive clk_ignore_unused pd_ignore_unused
 BOARD_KERNEL_IMAGE_NAME := Image.gz
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 # ACK 7.3 uses a single complete nabu DTB (no overlay .dtbo sources).
-# Avoid kernel.mk running mkdtboimg with empty input; ship the compatible
-# prebuilt no-op dtbo instead (see DTS/DTBO report).
+# Avoid kernel.mk running mkdtboimg with empty input; ship a true no-op dtbo
+# (4 KiB zero image, padded/signed to 32 MiB by avbtool). The old prebuilt
+# contained generic sm8150 simulator/mtp/cdp overlays which corrupted the
+# unified DTB and prevented slot B from booting (S141).
 BOARD_KERNEL_SEPARATED_DTBO := false
 BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo-m3.img
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
