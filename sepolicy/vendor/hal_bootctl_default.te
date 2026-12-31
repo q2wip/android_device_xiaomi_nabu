@@ -1,2 +1,9 @@
 # Edit the attributes stored in the GPT.
 allow hal_bootctl_default vendor_uefi_block_device:blk_file getattr;
+
+# ACK 7.3 S138: the mainline UFS host sysfs subtree
+# (/sys/devices/platform/soc@0/1d84000.ufshc) is labeled
+# vendor_sysfs_scsi_host. Bootctl lists .../device/scsi_generic to find
+# the sg node used to switch the UFS XBL boot LUN; only directory access
+# (path search + opendir/readdir) is needed, no sysfs file reads/writes.
+allow hal_bootctl_default vendor_sysfs_scsi_host:dir r_dir_perms;
