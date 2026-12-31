@@ -225,6 +225,14 @@ on post-fs-data
     # subdirectory must match the current APEX payload path.
     wait /apex/com.android.bt/app/Bluetooth@CP2A.260605.016/Bluetooth.apk 5
     mount none /vendor/etc/bluetooth_nabu/app /apex/com.android.bt/app bind
+    # S135: recreate runtime dirs after factory reset/erase userdata. init runs
+    # as u:r:init, so pre-create them and label via file_contexts before
+    # init.nabu.dsp-boot.sh (vendor_qti_init_shell) tries mkdir under
+    # /data/vendor, which is vendor_data_file and denied by SELinux.
+    mkdir /data/vendor/rmtfs 0700 root root
+    mkdir /data/vendor/tmp 0771 root root
+    mkdir /data/vendor/hexagonrpcd-root 0755 root root
+    restorecon /data/vendor/rmtfs /data/vendor/tmp /data/vendor/hexagonrpcd-root
     wait_for_prop vendor.all.modules.done 1
 
 # Non-debug fallback path. init initializes sys.usb.configfs to 0 and the
