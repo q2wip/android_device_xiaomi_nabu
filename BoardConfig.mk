@@ -200,6 +200,8 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
 BOARD_INCLUDE_RECOVERY_DTBO := true
 TARGET_NO_RECOVERY := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
+# S139: override recovery bootctl HAL with BSG prebuilt in vendor_boot ramdisk.
+BOARD_RECOVERY_IMAGE_PREPARE += mkdir -p $(TARGET_RECOVERY_ROOT_OUT)/system/bin/hw && cp -f $(DEVICE_PATH)/prebuilt/bootctl/android.hardware.boot-service.qti.recovery $(TARGET_RECOVERY_ROOT_OUT)/system/bin/hw/android.hardware.boot-service.qti.recovery && chmod 0755 $(TARGET_RECOVERY_ROOT_OUT)/system/bin/hw/android.hardware.boot-service.qti.recovery
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_F2FS := true
 

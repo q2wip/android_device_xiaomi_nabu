@@ -154,6 +154,8 @@ on post-fs
     # height alignment matching QTI CamX NV21_ZSL geometry. Bind before the
     # allocator/mapper/apps load it (fixes 640x480 scan ImageReader IPE OOB).
     mount none /vendor/lib64/libminigbm_gralloc_nabu.so /vendor/lib64/libminigbm_gralloc.so bind
+    # S139: prebuilt BSG bootctl HAL over stock legacy-sg binary before early_hal starts.
+    mount none /vendor/bin/hw/android.hardware.boot-service.qti_nabu /vendor/bin/hw/android.hardware.boot-service.qti bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
