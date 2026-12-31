@@ -154,8 +154,6 @@ on post-fs
     # height alignment matching QTI CamX NV21_ZSL geometry. Bind before the
     # allocator/mapper/apps load it (fixes 640x480 scan ImageReader IPE OOB).
     mount none /vendor/lib64/libminigbm_gralloc_nabu.so /vendor/lib64/libminigbm_gralloc.so bind
-    # S139: prebuilt BSG bootctl HAL over stock legacy-sg binary before early_hal starts.
-    mount none /vendor/bin/hw/android.hardware.boot-service.qti_nabu /vendor/bin/hw/android.hardware.boot-service.qti bind
     wait /dev/qseecom 5
     insmod /vendor/lib/modules/nabu_rpmb.ko
     wait /dev/sg0 5
@@ -345,6 +343,16 @@ on property:sys.boot_completed=1 && property:vendor.nabu.touch.enable=1
 # later vendor definition (init logs an ignored duplicate warning). Remove an
 # override when its AOSP/mainline replacement service is added.
 # ---------------------------------------------------------------------------
+
+# S143: run the prebuilt BSG bootctl HAL directly via a service override.
+# S139 bind-mounted it over /vendor/bin/hw/android.hardware.boot-service.qti,
+# but that target is hal_bootctl_default_exec (exec_type) and domain.te
+# neverallows mounton on exec_type, so the mount was denied at boot.
+service vendor.boot-qti /vendor/bin/hw/android.hardware.boot-service.qti_nabu
+    override
+    class early_hal
+    user root
+    group root
 
 # Time / RTC: stock QTI time_daemon adds persisted genoff from
 # /mnt/vendor/persist/time and /data/vendor/time (ats_*) to CLOCK_REALTIME at

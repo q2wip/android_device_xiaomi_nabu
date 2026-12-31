@@ -13,9 +13,11 @@ at shared-tree HEAD `2509267` plus temporary build-only changes:
 
 Built binaries (stripped, ELF aarch64):
 - `android.hardware.boot-service.qti` -> `android.hardware.boot-service.qti_nabu`
-  installed to `/vendor/bin/hw/`, bind-mounted over stock
-  `/vendor/bin/hw/android.hardware.boot-service.qti` in `on post-fs`
-  (`rootdir/etc/init.nabu-ack73.rc`) before `early_hal` starts.
+  installed to `/vendor/bin/hw/`; `rootdir/etc/init.nabu-ack73.rc` overrides
+  `service vendor.boot-qti` to run this binary directly. (S139 originally
+  bind-mounted it over `/vendor/bin/hw/android.hardware.boot-service.qti`, but
+  the stock target is `hal_bootctl_default_exec` (exec_type) and `domain.te`
+  neverallows `mounton` on exec_type, so the mount was denied at boot.)
 - `android.hardware.boot-service.qti.recovery` -> copied over
   `$(TARGET_RECOVERY_ROOT_OUT)/system/bin/hw/android.hardware.boot-service.qti.recovery`
   by `BOARD_RECOVERY_IMAGE_PREPARE` (`BoardConfig.mk`) before vendor_boot packing.

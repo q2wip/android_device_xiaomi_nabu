@@ -113,8 +113,8 @@ PRODUCT_PACKAGES += \
     android.hardware.boot-service.qti \
     android.hardware.boot-service.qti.recovery
 
-# S139: prebuilt BSG boot control HAL override (stock legacy-sg binary is
-# bind-mounted over at runtime by init.nabu-ack73.rc).
+# S139/S143: prebuilt BSG boot control HAL override (service vendor.boot-qti
+# is overridden to run this binary directly in init.nabu-ack73.rc).
 PRODUCT_PACKAGES += \
     android.hardware.boot-service.qti_nabu
 

@@ -197,5 +197,5 @@
 /vendor/lib(64)?/libwifi-hal(_nabu)?\.so                                             u:object_r:same_process_hal_file:s0
 # S110-A22: prebuilt S96 warn-once drm_hwcomposer service mounted over APEX bin/hw
 /vendor/bin/drm_hwcomposer_s96/android\.hardware\.composer\.hwc3-service\.drm     u:object_r:hal_graphics_composer_default_exec:s0
-# S139: prebuilt BSG bootctl HAL override (same domain as stock binary)
+# S139/S143: prebuilt BSG bootctl HAL override (same domain as stock binary)
 /(vendor|system/vendor)/bin/hw/android\.hardware\.boot-service\.qti_nabu      u:object_r:hal_bootctl_default_exec:s0

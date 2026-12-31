@@ -1,9 +1,10 @@
-// ACK 7.3 S139: prebuilt BSG boot control HAL override.
-// Installs /vendor/bin/hw/android.hardware.boot-service.qti_nabu; init post-fs
-// bind-mounts it over /vendor/bin/hw/android.hardware.boot-service.qti before
-// early_hal starts. Built with USE_BSG_FRAMEWORK=true and a small gpt-utils
-// BSG guard so SetActiveBootSlot uses /dev/ufs-bsg0 instead of the absent
-// /dev/sg* legacy path. See README.md and SHA256SUMS.
+// ACK 7.3 S139/S143: prebuilt BSG boot control HAL override.
+// Installs /vendor/bin/hw/android.hardware.boot-service.qti_nabu; init overrides
+// service vendor.boot-qti in init.nabu-ack73.rc to run this binary directly
+// (mounton over the stock exec_type binary is forbidden by domain.te).
+// Built with USE_BSG_FRAMEWORK=true and a small gpt-utils BSG guard so
+// SetActiveBootSlot uses /dev/ufs-bsg0 instead of the absent /dev/sg* legacy
+// path. See README.md and SHA256SUMS.
 cc_prebuilt_binary {
     name: "android.hardware.boot-service.qti_nabu",
     owner: "xiaomi",
